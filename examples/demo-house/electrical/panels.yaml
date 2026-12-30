@@ -1,0 +1,208 @@
+# Alles, was im Schaltschrank oder in einem Verteiler sitzt.
+# power_from zeigt immer einen Schritt Richtung Hausanschluss.
+# rail/slot = Reihe und Platz auf der Hutschiene, modules = Breite in Teilungseinheiten.
+devices:
+  - { id: NETZ, type: supply, name: Hausanschluss }
+
+panels:
+  - id: HV
+    name: Hauptverteilung
+    location: { room: utility-room, wall: C, offset: 60, height: 150 }
+    devices:
+      - { id: Z-01, type: meter, name: Stromzähler, power_from: NETZ }
+      - {
+          id: HS-01,
+          type: main_switch,
+          name: Hauptschalter,
+          rating: 63 A,
+          power_from: Z-01,
+          rail: 1,
+          slot: 1,
+          modules: 4,
+        }
+      - {
+          id: FI-01,
+          type: rcd,
+          name: FI Erdgeschoss,
+          rating: 40 A / 30 mA,
+          power_from: HS-01,
+          rail: 1,
+          slot: 5,
+          modules: 4,
+        }
+      - {
+          id: FI-02,
+          type: rcd,
+          name: FI Technik und Obergeschoss,
+          rating: 40 A / 30 mA,
+          power_from: HS-01,
+          rail: 1,
+          slot: 9,
+          modules: 4,
+        }
+      - {
+          id: F-01,
+          type: breaker,
+          name: Steckdosen Wohnzimmer,
+          rating: B16,
+          power_from: FI-01,
+          rail: 2,
+          slot: 1,
+        }
+      - {
+          id: F-02,
+          type: breaker,
+          name: Steckdosen Küche,
+          rating: B16,
+          power_from: FI-01,
+          rail: 2,
+          slot: 2,
+        }
+      - {
+          id: F-03,
+          type: breaker,
+          name: Herd,
+          rating: 3 x B16,
+          power_from: FI-01,
+          rail: 2,
+          slot: 3,
+          modules: 3,
+        }
+      - {
+          id: F-04,
+          type: breaker,
+          name: Licht Erdgeschoss,
+          rating: B10,
+          power_from: FI-01,
+          rail: 2,
+          slot: 6,
+        }
+      - {
+          id: F-05,
+          type: breaker,
+          name: Rollläden Erdgeschoss,
+          rating: B10,
+          power_from: FI-02,
+          rail: 2,
+          slot: 7,
+        }
+      - {
+          id: F-06,
+          type: breaker,
+          name: Waschmaschine,
+          rating: B16,
+          power_from: FI-01,
+          rail: 2,
+          slot: 8,
+        }
+      - {
+          id: F-07,
+          type: breaker,
+          name: Haussteuerung,
+          rating: B10,
+          power_from: FI-02,
+          rail: 2,
+          slot: 9,
+        }
+      - {
+          id: F-08,
+          type: breaker,
+          name: Zuleitung Obergeschoss,
+          rating: 3 x B25,
+          power_from: HS-01,
+          rail: 2,
+          slot: 10,
+          modules: 3,
+        }
+      - {
+          id: ACT-01,
+          type: actuator,
+          name: Lichtaktor Erdgeschoss,
+          channels: 4,
+          power_from: F-04,
+          rail: 3,
+          slot: 1,
+          modules: 2,
+        }
+      - {
+          id: ACT-02,
+          type: actuator,
+          name: Rollladenaktor Erdgeschoss,
+          channels: 2,
+          power_from: F-05,
+          rail: 3,
+          slot: 3,
+          modules: 2,
+        }
+      - {
+          id: NT-01,
+          type: power_supply,
+          name: Netzteil 24 V,
+          power_from: F-07,
+          rail: 3,
+          slot: 6,
+          modules: 3,
+        }
+      - {
+          id: CTRL-01,
+          type: controller,
+          name: Haussteuerung,
+          power_from: NT-01,
+          rail: 3,
+          slot: 9,
+          modules: 4,
+        }
+
+  - id: UV-OG
+    name: Unterverteilung Obergeschoss
+    location: { room: landing, wall: B, offset: 60, height: 160 }
+    devices:
+      - {
+          id: FI-OG,
+          type: rcd,
+          name: FI Obergeschoss,
+          rating: 40 A / 30 mA,
+          power_from: F-08,
+          rail: 1,
+          slot: 1,
+          modules: 4,
+        }
+      - {
+          id: F-OG-01,
+          type: breaker,
+          name: Steckdosen Schlafen und Kind,
+          rating: B16,
+          power_from: FI-OG,
+          rail: 1,
+          slot: 5,
+        }
+      - { id: F-OG-02, type: breaker, name: Bad, rating: B16, power_from: FI-OG, rail: 1, slot: 6 }
+      - {
+          id: F-OG-03,
+          type: breaker,
+          name: Licht und Rollläden,
+          rating: B10,
+          power_from: FI-OG,
+          rail: 1,
+          slot: 7,
+        }
+      - {
+          id: ACT-OG-01,
+          type: actuator,
+          name: Lichtaktor Obergeschoss,
+          channels: 4,
+          power_from: F-OG-03,
+          rail: 2,
+          slot: 1,
+          modules: 2,
+        }
+      - {
+          id: ACT-OG-02,
+          type: actuator,
+          name: Rollladenaktor Obergeschoss,
+          channels: 2,
+          power_from: F-OG-03,
+          rail: 2,
+          slot: 3,
+          modules: 2,
+        }

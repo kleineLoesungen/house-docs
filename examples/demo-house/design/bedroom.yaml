@@ -1,0 +1,15 @@
+room: bedroom
+floor: { type: image, file: textures/oak.png, width: 120, height: 120 }
+walls:
+  default: { type: paint, color: "#f1ede4" }
+  D: { type: paint, color: "#5d7486" }
+furniture:
+  - { type: bed, position: [105, 212], size: [180, 205, 55], rotation: 270, color: "#d9d2c5" }
+  - {
+      type: cabinet,
+      name: Kleiderschrank,
+      position: [262, 392],
+      size: [300, 60, 220],
+      rotation: 180,
+      color: "#e8e4da",
+    }

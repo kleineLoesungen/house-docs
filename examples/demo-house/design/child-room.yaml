@@ -1,0 +1,20 @@
+room: child-room
+floor: { type: image, file: textures/oak.png, width: 120, height: 120 }
+walls:
+  default: { type: paint, color: "#f4f1e8" }
+  D:
+    type: stripes
+    direction: vertical
+    stripes: [{ color: "#e9c46a", width: 22 }, { color: "#f7f0dc", width: 22 }]
+furniture:
+  - { type: bed, position: [60, 150], size: [100, 205, 55], color: "#7f9fb5" }
+  - {
+      type: table,
+      name: Schreibtisch,
+      position: [430, 250],
+      size: [130, 65, 74],
+      rotation: 180,
+      color: "#d8c3a0",
+    }
+  - { type: chair, position: [430, 200], size: [45, 48, 85], rotation: 0 }
+  - { type: rug, position: [250, 160], size: [170, 130, 1], color: "#d98f6c" }

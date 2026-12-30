@@ -1,0 +1,27 @@
+room: living-room
+floor: { type: image, file: textures/oak.png, width: 120, height: 120 }
+walls:
+  default: { type: paint, color: "#f1ede4" }
+  # Eine Wand tapeziert: width/height = Größe, die das Bild auf der Wand einnimmt.
+  C: { type: image, file: textures/leaves.png, width: 60, height: 60 }
+# position = Mitte des Möbels ab der ersten Raumecke, size = Breite, Tiefe, Höhe.
+furniture:
+  - { type: rug, position: [262, 520], size: [300, 200, 1], color: "#c9bfae" }
+  - { type: sofa, position: [262, 660], size: [230, 95, 80], rotation: 180, color: "#53695f" }
+  - { type: table, name: Couchtisch, position: [262, 530], size: [110, 60, 40], color: "#8a6a4a" }
+  - {
+      type: cabinet,
+      name: Lowboard,
+      position: [500, 520],
+      size: [180, 42, 45],
+      rotation: 90,
+      color: "#e8e4da",
+    }
+  - { type: tv, position: [512, 520], size: [125, 8, 72], rotation: 90, lift: 60 }
+  - { type: table, name: Esstisch, position: [262, 170], size: [180, 90, 75], color: "#8a6a4a" }
+  - { type: chair, position: [215, 105], size: [45, 48, 85], rotation: 0 }
+  - { type: chair, position: [310, 105], size: [45, 48, 85], rotation: 0 }
+  - { type: chair, position: [215, 235], size: [45, 48, 85], rotation: 180 }
+  - { type: chair, position: [310, 235], size: [45, 48, 85], rotation: 180 }
+  - { type: shelf, position: [25, 610], size: [120, 35, 200], rotation: 270, color: "#a98a67" }
+  - { type: plant, position: [470, 60], size: [50, 50, 140] }

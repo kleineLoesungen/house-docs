@@ -1,0 +1,132 @@
+# offset = cm von der linken Ecke, wenn man im Raum steht und auf die Wand schaut.
+devices:
+  # Wohnzimmer
+  - {
+      id: S-EG-01,
+      type: socket,
+      name: Steckdose TV,
+      power_from: F-01,
+      location: { room: living-room, wall: B, offset: 540, height: 30 },
+      photos: [photos/example-open-wall.png],
+    }
+  - {
+      id: S-EG-02,
+      type: socket,
+      name: Steckdose Sofa,
+      power_from: S-EG-01,
+      location: { room: living-room, wall: C, offset: 60, height: 30 },
+    }
+  - {
+      id: S-EG-03,
+      type: socket,
+      name: Steckdose Esstisch,
+      power_from: F-01,
+      location: { room: living-room, wall: A, offset: 60, height: 30 },
+    }
+  - {
+      id: L-EG-01,
+      type: light,
+      name: Deckenlicht Sofa,
+      power_from: ACT-01/1,
+      controlled_by: [T-EG-01],
+      location: { room: living-room, ceiling: [262, 540] },
+    }
+  - {
+      id: L-EG-02,
+      type: light,
+      name: Pendelleuchte Esstisch,
+      power_from: ACT-01/2,
+      controlled_by: [T-EG-01],
+      location: { room: living-room, ceiling: [262, 170] },
+    }
+  - {
+      id: T-EG-01,
+      type: switch,
+      name: Funktaster Wohnzimmer,
+      note: Batterielos per Funk. Deshalb gibt es keine Leitung.,
+      location: { room: living-room, wall: B, offset: 295, height: 110 },
+    }
+  - {
+      id: R-EG-01,
+      type: shutter,
+      name: Rollladen Terrasse,
+      power_from: ACT-02/1,
+      controlled_by: [T-EG-02],
+      location: { room: living-room, wall: A, offset: 260, height: 232 },
+    }
+  - {
+      id: R-EG-02,
+      type: shutter,
+      name: Rollladen Westfenster,
+      power_from: ACT-02/2,
+      controlled_by: [T-EG-02],
+      location: { room: living-room, wall: D, offset: 350, height: 232 },
+    }
+  - {
+      id: T-EG-02,
+      type: switch,
+      name: Funktaster Rollläden,
+      location: { room: living-room, wall: A, offset: 420, height: 110 },
+    }
+
+  # Küche
+  - {
+      id: S-EG-04,
+      type: socket,
+      name: Arbeitsplatte links,
+      power_from: F-02,
+      location: { room: kitchen, wall: A, offset: 70, height: 115 },
+    }
+  - {
+      id: S-EG-05,
+      type: socket,
+      name: Arbeitsplatte rechts,
+      power_from: S-EG-04,
+      location: { room: kitchen, wall: A, offset: 320, height: 115 },
+    }
+  - {
+      id: G-EG-01,
+      type: appliance,
+      name: Herd,
+      power_from: F-03,
+      location: { room: kitchen, wall: B, offset: 140, height: 40 },
+    }
+  - {
+      id: L-EG-03,
+      type: light,
+      name: Deckenlicht Küche,
+      power_from: ACT-01/3,
+      controlled_by: [T-EG-03],
+      location: { room: kitchen, ceiling: [196, 150] },
+    }
+  - {
+      id: T-EG-03,
+      type: switch,
+      name: Taster Küche,
+      location: { room: kitchen, wall: C, offset: 40, height: 110 },
+    }
+
+  # Flur
+  - {
+      id: L-EG-04,
+      type: light,
+      name: Deckenlicht Flur,
+      power_from: ACT-01/4,
+      controlled_by: [M-EG-01],
+      location: { room: hall, ceiling: [196, 106] },
+    }
+  - {
+      id: M-EG-01,
+      type: sensor,
+      name: Bewegungsmelder Flur,
+      location: { room: hall, ceiling: [320, 106] },
+    }
+
+  # Hauswirtschaftsraum
+  - {
+      id: S-EG-06,
+      type: socket,
+      name: Waschmaschine,
+      power_from: F-06,
+      location: { room: utility-room, wall: D, offset: 50, height: 110 },
+    }

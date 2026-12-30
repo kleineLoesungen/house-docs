@@ -1,0 +1,64 @@
+id: upper
+name: Obergeschoss
+elevation: 280
+height: 245
+outline: [[0, 0], [1000, 0], [1000, 800], [0, 800]]
+
+rooms:
+  - id: bedroom
+    name: Schlafzimmer
+    corners: [[36, 36], [560, 36], [560, 460], [36, 460]]
+  - id: child-room
+    name: Kinderzimmer
+    corners: [[36, 472], [560, 472], [560, 764], [36, 764]]
+  - id: bathroom
+    name: Bad
+    corners: [[572, 36], [964, 36], [964, 336], [572, 336]]
+  - id: landing
+    name: Galerie
+    corners: [[572, 348], [964, 348], [964, 764], [572, 764]]
+
+openings:
+  - { id: O-OG-01, type: door, room: bedroom, wall: B, offset: 325, width: 88, height: 201 }
+  - { id: O-OG-02, type: door, room: landing, wall: D, offset: 130, width: 88, height: 201 }
+  - { id: O-OG-03, type: door, room: landing, wall: A, offset: 150, width: 80, height: 201 }
+  - {
+      id: O-OG-04,
+      type: window,
+      room: bedroom,
+      wall: A,
+      offset: 170,
+      width: 180,
+      height: 130,
+      sill: 90,
+    }
+  - {
+      id: O-OG-05,
+      type: window,
+      room: child-room,
+      wall: C,
+      offset: 170,
+      width: 180,
+      height: 130,
+      sill: 90,
+    }
+  - {
+      id: O-OG-06,
+      type: window,
+      room: bathroom,
+      wall: A,
+      offset: 150,
+      width: 90,
+      height: 90,
+      sill: 130,
+    }
+  - {
+      id: O-OG-07,
+      type: window,
+      room: landing,
+      wall: B,
+      offset: 150,
+      width: 120,
+      height: 130,
+      sill: 90,
+    }
