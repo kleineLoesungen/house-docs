@@ -35,6 +35,7 @@ import { finishMaterial } from "./materials.ts";
 const DEFAULT_WALL: Finish = { type: "paint", color: "#f2f1ec" };
 const DEFAULT_FLOOR: Finish = { type: "paint", color: "#c8c2b6" };
 const WALL_CUT_COLOR = "#66757a";
+const CEILING_COLOR = "#ffffff";
 const REVEAL_COLOR = "#dcdcd6";
 const GLASS_COLOR = "#a9d3e6";
 
@@ -42,18 +43,22 @@ export interface StoreyModel {
   group: Group;
   /** Used to find out whether a clicked device is hidden behind a wall. */
   walls: Mesh[];
+  /** Floor surfaces with the id of their room, used to walk to a clicked spot. */
+  floors: Map<Mesh, string>;
 }
 
 export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => void): StoreyModel {
   const group = new Group();
   const walls: Mesh[] = [];
+  const floors = new Map<Mesh, string>();
   const openings = floor.openings
     .map((opening) => resolveOpening(floor, opening))
     .filter((opening) => opening !== undefined);
 
   for (const room of floor.rooms) {
     const design = designs.find((candidate) => candidate.room === room.id);
-    group.add(buildFloorSurface(room, design?.floor ?? DEFAULT_FLOOR, onLoad));
+    floors.set(buildFloorSurface(room, design?.floor ?? DEFAULT_FLOOR, onLoad), room.id);
+    group.add(buildCeiling(room, floor.height));
     for (const wall of wallsOf(room.corners)) {
       const finish = design?.walls[wall.letter] ?? design?.walls.default ?? DEFAULT_WALL;
       const parts = cutHoles(
@@ -65,8 +70,8 @@ export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => v
       walls.push(new Mesh(wallGeometry(wall, parts), material));
     }
   }
-  group.add(...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
-  return { group, walls };
+  group.add(...floors.keys(), ...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
+  return { group, walls, floors };
 }
 
 function buildFloorSurface(room: Room, finish: Finish, onLoad: () => void): Mesh {
@@ -77,6 +82,15 @@ function buildFloorSurface(room: Room, finish: Finish, onLoad: () => void): Mesh
   // Turns plan coordinates (x, y) into the horizontal plane (x, z).
   surface.rotation.x = Math.PI / 2;
   return surface;
+}
+
+/** Visible only from below, so it does not cover the room in the views from above. */
+function buildCeiling(room: Room, height: number): Mesh {
+  const material = new MeshLambertMaterial({ color: CEILING_COLOR, side: FrontSide });
+  const ceiling = new Mesh(new ShapeGeometry(shapeOf(outlineAtCeiling(room))), material);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = height;
+  return ceiling;
 }
 
 /** The wall thickness, seen from above: house outline minus rooms, plus the lower tops of low walls. */

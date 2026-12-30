@@ -11,5 +11,6 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Ansicht der Verteiler mit Stromkreisen.
 - Leitungsverlauf in der Wand, getrennt nach bekannt und vermutet, mit Fotos.
 - Prüfung der Dateien auf Fehler und Lücken, in der App und mit `npm run check`.
+- Begehung: im Raum stehen, sich umsehen und durch die Türen in andere Räume laufen.
 - Musterhaus als Vorlage.
 - Wände, die nicht bis zur Decke reichen, z. B. Brüstungen und Duschtrennwände.
