@@ -11,7 +11,7 @@ Voraussetzung: Node.js ab 22.18.
 ```bash
 npm install
 npm run build
-npm start        # http://localhost:8080 mit dem Musterhaus
+npm start        # http://localhost:8080 mit dem Musterhaus, anderer Port über PORT in .env
 npm test
 ```
 
@@ -36,7 +36,7 @@ Umgebungsvariablen oder `.env`, Vorlage in `.env.example`:
 | --------------- | ----------------------------------------------- | ----------------------- |
 | `HOUSE_DIR`     | Ordner mit den Hausdateien                      | `./examples/demo-house` |
 | `HOST`          | Netzwerkadresse, auf der die App lauscht        | `127.0.0.1`             |
-| `PORT`          | Port                                            | `8080`                  |
+| `PORT` | Port; gilt auch für `npm run dev` und Docker Compose | `8080` |
 | `ALLOWED_HOSTS` | Namen, unter denen die App geöffnet werden darf | `localhost,127.0.0.1`   |
 
 ## Aufbau
@@ -69,6 +69,7 @@ haus.example.internal {
 		# Hash erzeugen: caddy hash-password
 		benutzername <hash>
 	}
+	# derselbe Port wie in PORT
 	reverse_proxy 127.0.0.1:8080
 }
 ```
