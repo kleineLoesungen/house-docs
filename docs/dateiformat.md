@@ -62,6 +62,31 @@ Ecke 4 ──── C ──── Ecke 3
 
 `type` ist `door`, `window` oder `passage` (Durchgang). `offset` meint den linken Rand, `sill` die Brüstungshöhe. Eine Tür zwischen zwei Räumen wird nur einmal eingetragen.
 
+### Niedrige Wände
+
+Brüstungen und Trennwände, die nicht bis zur Decke reichen, gehören zum Umriss des Raums. `low_walls` nennt ihre Seiten im Uhrzeigersinn und die Höhe:
+
+```yaml
+- id: bathroom
+  name: Bad
+  corners:
+    [[572, 36], [964, 36], [964, 336], [572, 336], [572, 232], [692, 232], [692, 220], [572, 220]]
+  low_walls:
+    - { walls: [E, F, G], height: 200 }
+```
+
+```
+┌──────── A ────────┐
+H                   │
+├── G ──┐           │
+│       F           B
+├── E ──┘           │
+D                   │
+└──────── C ────────┘
+```
+
+Alle sichtbaren Seiten müssen genannt sein. Geräte lassen sich darauf platzieren wie auf jeder anderen Wand. Endet eine Seite mitten in einer geraden Wand, dort eine zusätzliche Ecke setzen.
+
 ## Elektrik: `electrical/*.yaml`
 
 Jede Datei darf `panels`, `devices` und `cables` enthalten.

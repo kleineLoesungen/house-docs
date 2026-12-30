@@ -13,7 +13,11 @@ rooms:
     corners: [[36, 472], [560, 472], [560, 764], [36, 764]]
   - id: bathroom
     name: Bad
-    corners: [[572, 36], [964, 36], [964, 336], [572, 336]]
+    # Eine Duschtrennwand ragt von links in den Raum. Ihre drei Seiten E, F, G sind nur 200 hoch.
+    corners:
+      [[572, 36], [964, 36], [964, 336], [572, 336], [572, 232], [692, 232], [692, 220], [572, 220]]
+    low_walls:
+      - { walls: [E, F, G], height: 200 }
   - id: landing
     name: Galerie
     corners: [[572, 348], [964, 348], [964, 764], [572, 764]]

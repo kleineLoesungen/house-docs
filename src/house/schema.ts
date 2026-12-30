@@ -29,10 +29,18 @@ const openingSchema = z.strictObject({
   sill: distance.default(0),
 });
 
+/** A wall that ends below the ceiling, for example a parapet or the partition of a shower. */
+const lowWallSchema = z.strictObject({
+  /** All sides of the wall that face the room, in clockwise order, for example [E, F, G]. */
+  walls: z.array(wallLetter).min(2),
+  height: length,
+});
+
 const roomSchema = z.strictObject({
   id,
   name: z.string(),
   corners: z.array(planPoint).min(3).max(26),
+  low_walls: z.array(lowWallSchema).default([]),
 });
 
 export const floorSchema = z.strictObject({
@@ -193,6 +201,7 @@ export type PlanPoint = z.infer<typeof planPoint>;
 export type HouseFile = z.infer<typeof houseFileSchema>;
 export type Floor = z.infer<typeof floorSchema>;
 export type Room = z.infer<typeof roomSchema>;
+export type LowWall = z.infer<typeof lowWallSchema>;
 export type Opening = z.infer<typeof openingSchema>;
 export type WallLocation = z.infer<typeof wallLocation>;
 export type ElectricalFile = z.infer<typeof electricalFileSchema>;

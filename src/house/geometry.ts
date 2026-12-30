@@ -6,7 +6,7 @@
  * Because of the clockwise order, somebody standing in the room and facing a wall
  * sees its start on the left. That is why offsets are "from the left corner".
  */
-import type { Floor, Opening, PlanPoint, Room } from "./schema.ts";
+import type { Floor, LowWall, Opening, PlanPoint, Room } from "./schema.ts";
 
 /** Larger gaps between two rooms are not treated as one wall. */
 const MAX_WALL_THICKNESS_CM = 100;
@@ -69,6 +69,43 @@ export function wallsOf(corners: PlanPoint[]): Wall[] {
 
 export function findWall(room: Room, letter: string): Wall | undefined {
   return wallsOf(room.corners).find((wall) => wall.letter === letter);
+}
+
+/** Height of a wall: that of the storey, unless it is listed as a low wall. */
+export function wallHeight(floor: Floor, room: Room, letter: string): number {
+  const lowWall = room.low_walls.find(({ walls }) => walls.includes(letter));
+  return lowWall?.height ?? floor.height;
+}
+
+/** True if each side of the low wall starts where the previous one ends. */
+export function isConnected(room: Room, { walls }: LowWall): boolean {
+  const letters = wallsOf(room.corners).map((wall) => wall.letter);
+  return walls.every((letter, index) => {
+    const next = walls[index + 1];
+    if (!letters.includes(letter)) return false;
+    return (
+      next === undefined || letters.at((letters.indexOf(letter) + 1) % letters.length) === next
+    );
+  });
+}
+
+/**
+ * Outline of a low wall seen from above. The side without a letter closes it,
+ * because that is where it meets a full wall.
+ */
+export function lowWallOutline(room: Room, { walls }: LowWall): PlanPoint[] {
+  const sides = walls.map((letter) => findWall(room, letter)).filter((wall) => wall !== undefined);
+  const lastSide = sides.at(-1);
+  return lastSide ? [...sides.map((side) => side.start), lastSide.end] : [];
+}
+
+/** Outline of the room at ceiling height, where it extends above its low walls. */
+export function outlineAtCeiling(room: Room): PlanPoint[] {
+  // Every corner between two sides of the same low wall disappears.
+  const lettersAfterFirst = room.low_walls.flatMap(({ walls }) => walls.slice(1));
+  return wallsOf(room.corners)
+    .filter((wall) => !lettersAfterFirst.includes(wall.letter))
+    .map((wall) => wall.start);
 }
 
 /** Point on a wall, measured from its left corner. */

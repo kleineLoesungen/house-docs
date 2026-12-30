@@ -5,12 +5,15 @@ import {
   findWall,
   holesInWall,
   isInside,
+  lowWallOutline,
+  outlineAtCeiling,
   pointOnWall,
   resolveOpening,
   signedDoubleArea,
+  wallHeight,
 } from "./geometry.ts";
 import type { Opening, PlanPoint } from "./schema.ts";
-import { testFloor } from "./testHouse.ts";
+import { roomWithPartition, testFloor } from "./testHouse.ts";
 
 const [leftRoom] = testFloor().rooms;
 assert(leftRoom);
@@ -81,4 +84,25 @@ test("cutting a door leaves the wall beside and above it", () => {
   const parts = cutHoles(300, 250, [{ x: 100, y: 0, width: 100, height: 200 }]);
   const area = parts.reduce((sum, part) => sum + part.width * part.height, 0);
   assert.equal(area, 300 * 250 - 100 * 200);
+});
+
+test("only the sides of a low wall are lower than the storey", () => {
+  const room = roomWithPartition();
+  assert.equal(wallHeight(testFloor(), room, "F"), 200);
+  assert.equal(wallHeight(testFloor(), room, "A"), 250);
+});
+
+test("above a low wall the room reaches up to the full wall behind it", () => {
+  const room = roomWithPartition();
+  const [lowWall] = room.low_walls;
+  assert(lowWall);
+  assert.deepEqual(lowWallOutline(room, lowWall), [
+    [30, 210],
+    [130, 210],
+    [130, 200],
+    [30, 200],
+  ]);
+  const partitionArea = 100 * 10;
+  const areaAboveFloor = signedDoubleArea(room.corners) / 2;
+  assert.equal(signedDoubleArea(outlineAtCeiling(room)) / 2, areaAboveFloor + partitionArea);
 });

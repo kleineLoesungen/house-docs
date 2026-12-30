@@ -20,10 +20,13 @@ import {
 import {
   cutHoles,
   holesInWall,
+  lowWallOutline,
+  outlineAtCeiling,
   type Rect,
   type ResolvedOpening,
   resolveOpening,
   type Wall,
+  wallHeight,
   wallsOf,
 } from "../../house/geometry.ts";
 import type { Finish, Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
@@ -55,14 +58,14 @@ export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => v
       const finish = design?.walls[wall.letter] ?? design?.walls.default ?? DEFAULT_WALL;
       const parts = cutHoles(
         wall.length,
-        floor.height,
+        wallHeight(floor, room, wall.letter),
         holesInWall(openings, room.id, wall.letter),
       );
       const material = finishMaterial(finish, FrontSide, onLoad);
       walls.push(new Mesh(wallGeometry(wall, parts), material));
     }
   }
-  group.add(...walls, buildWallCut(floor), ...openings.map(buildOpening));
+  group.add(...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
   return { group, walls };
 }
 
@@ -76,15 +79,27 @@ function buildFloorSurface(room: Room, finish: Finish, onLoad: () => void): Mesh
   return surface;
 }
 
-/** The wall thickness, seen from above: house outline minus rooms. */
-function buildWallCut(floor: Floor): Mesh {
-  const shape = shapeOf(floor.outline);
-  shape.holes.push(...floor.rooms.map((room) => new Path(shapeOf(room.corners).getPoints())));
-  const material = new MeshLambertMaterial({ color: WALL_CUT_COLOR, side: BackSide });
-  const cut = new Mesh(new ShapeGeometry(shape), material);
-  cut.rotation.x = Math.PI / 2;
-  cut.position.y = floor.height;
-  return cut;
+/** The wall thickness, seen from above: house outline minus rooms, plus the lower tops of low walls. */
+function buildWallTops(floor: Floor): Mesh[] {
+  const fullWalls = shapeOf(floor.outline);
+  fullWalls.holes.push(
+    ...floor.rooms.map((room) => new Path(shapeOf(outlineAtCeiling(room)).getPoints())),
+  );
+  const lowWallTops = floor.rooms.flatMap((room) =>
+    room.low_walls.map((lowWall) =>
+      buildWallTop(shapeOf(lowWallOutline(room, lowWall)), lowWall.height),
+    ),
+  );
+  return [buildWallTop(fullWalls, floor.height), ...lowWallTops];
+}
+
+function buildWallTop(shape: Shape, height: number): Mesh {
+  // Both sides, because the outline of a low wall runs in the opposite direction.
+  const material = new MeshLambertMaterial({ color: WALL_CUT_COLOR, side: DoubleSide });
+  const top = new Mesh(new ShapeGeometry(shape), material);
+  top.rotation.x = Math.PI / 2;
+  top.position.y = height;
+  return top;
 }
 
 function shapeOf(corners: PlanPoint[]): Shape {

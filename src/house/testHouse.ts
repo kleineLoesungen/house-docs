@@ -1,6 +1,6 @@
 /** Smallest useful house for tests: two rooms side by side, one circuit with an actuator. */
 import type { House } from "./house.ts";
-import type { Cable, Device, Floor } from "./schema.ts";
+import type { Cable, Device, Floor, LowWall, Room } from "./schema.ts";
 
 export function testFloor(changes: Partial<Floor> = {}): Floor {
   return {
@@ -18,6 +18,7 @@ export function testFloor(changes: Partial<Floor> = {}): Floor {
       {
         id: "left",
         name: "Left",
+        low_walls: [],
         corners: [
           [30, 30],
           [390, 30],
@@ -28,6 +29,7 @@ export function testFloor(changes: Partial<Floor> = {}): Floor {
       {
         id: "right",
         name: "Right",
+        low_walls: [],
         corners: [
           [410, 30],
           [770, 30],
@@ -38,6 +40,27 @@ export function testFloor(changes: Partial<Floor> = {}): Floor {
     ],
     openings: [],
     ...changes,
+  };
+}
+
+/** Room with a partition 10 x 100 that starts at the left wall. Its sides are E, F and G. */
+export function roomWithPartition(
+  lowWalls: LowWall[] = [{ walls: ["E", "F", "G"], height: 200 }],
+): Room {
+  return {
+    id: "left",
+    name: "Left",
+    low_walls: lowWalls,
+    corners: [
+      [30, 30],
+      [390, 30],
+      [390, 370],
+      [30, 370],
+      [30, 210],
+      [130, 210],
+      [130, 200],
+      [30, 200],
+    ],
   };
 }
 
