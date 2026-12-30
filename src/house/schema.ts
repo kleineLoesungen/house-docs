@@ -1,0 +1,208 @@
+/**
+ * The file format. Every YAML file is checked against one of these schemas.
+ * All lengths are centimetres. Plan coordinates: x to the right, y downwards, as on a printed plan.
+ * `strictObject` is used everywhere so that a mistyped field is reported instead of ignored.
+ */
+import { z } from "zod";
+
+const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
+/** Id, optionally with an actuator channel: "ACT-07" or "ACT-07/2". */
+const reference = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*(\/[1-9][0-9]*)?$/);
+const wallLetter = z.string().regex(/^[A-Z]$/);
+const length = z.number().positive();
+const distance = z.number().min(0);
+const planPoint = z.tuple([z.number(), z.number()]);
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/** Path below `assets/`, for example "textures/oak.png". The server checks it again on access. */
+const assetPath = z.string().regex(/^[\w-]+(\/[\w. -]+)*\.(png|jpe?g|webp)$/i);
+
+export const houseFileSchema = z.strictObject({ name: z.string(), note: z.string().optional() });
+
+const openingSchema = z.strictObject({
+  id,
+  type: z.enum(["door", "window", "passage"]),
+  room: id,
+  wall: wallLetter,
+  offset: distance,
+  width: length,
+  height: length,
+  sill: distance.default(0),
+});
+
+const roomSchema = z.strictObject({
+  id,
+  name: z.string(),
+  corners: z.array(planPoint).min(3).max(26),
+});
+
+export const floorSchema = z.strictObject({
+  id,
+  name: z.string(),
+  elevation: z.number(),
+  height: length,
+  outline: z.array(planPoint).min(3),
+  rooms: z.array(roomSchema),
+  openings: z.array(openingSchema).default([]),
+});
+
+export const DEVICE_TYPES = [
+  "supply",
+  "meter",
+  "main_switch",
+  "surge_protection",
+  "rcd",
+  "breaker",
+  "rcbo",
+  "fuse",
+  "power_supply",
+  "controller",
+  "gateway",
+  "actuator",
+  "junction_box",
+  "socket",
+  "switch",
+  "light",
+  "shutter",
+  "sensor",
+  "appliance",
+  "other",
+] as const;
+
+const deviceFields = {
+  id,
+  type: z.enum(DEVICE_TYPES),
+  name: z.string().optional(),
+  model: z.string().optional(),
+  rating: z.string().optional(),
+  power_from: reference.optional(),
+  controlled_by: z.array(reference).default([]),
+  channels: z.number().int().positive().optional(),
+  note: z.string().optional(),
+  photos: z.array(assetPath).default([]),
+};
+
+const wallLocation = z.strictObject({
+  room: id,
+  wall: wallLetter,
+  offset: distance,
+  height: distance,
+});
+/** Position on ceiling or floor, measured from the first corner of the room. */
+const ceilingLocation = z.strictObject({ room: id, ceiling: planPoint });
+const floorLocation = z.strictObject({ room: id, floor: planPoint });
+const panelLocation = z.strictObject({
+  panel: id,
+  rail: z.number().int().positive().optional(),
+  slot: z.number().int().positive().optional(),
+  modules: z.number().int().positive().default(1),
+});
+
+const deviceSchema = z.strictObject({
+  ...deviceFields,
+  location: z.union([wallLocation, ceilingLocation, floorLocation]).optional(),
+});
+
+/** Devices inside a panel are listed with the panel, so they need no location of their own. */
+const panelDeviceSchema = z.strictObject({
+  ...deviceFields,
+  ...panelLocation.omit({ panel: true }).shape,
+});
+
+const panelSchema = z.strictObject({
+  id,
+  name: z.string(),
+  location: wallLocation,
+  note: z.string().optional(),
+  photos: z.array(assetPath).default([]),
+  devices: z.array(panelDeviceSchema).default([]),
+});
+
+const cableSchema = z.strictObject({
+  id,
+  from: reference,
+  to: reference,
+  type: z.string().optional(),
+  note: z.string().optional(),
+  photos: z.array(assetPath).default([]),
+  /** Only present where the path is known or can be guessed. Points are [x, y, height above floor]. */
+  route: z
+    .strictObject({
+      floor: id,
+      certainty: z.enum(["known", "assumed"]),
+      points: z.array(z.tuple([z.number(), z.number(), z.number()])).min(2),
+    })
+    .optional(),
+});
+
+/** Every file below `electrical/` may contain any of the three lists. */
+export const electricalFileSchema = z.strictObject({
+  panels: z.array(panelSchema).default([]),
+  devices: z.array(deviceSchema).default([]),
+  cables: z.array(cableSchema).default([]),
+});
+
+const finishSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("paint"), color }),
+  z.strictObject({
+    type: z.literal("stripes"),
+    direction: z.enum(["vertical", "horizontal"]),
+    /** Repeats from the left corner (vertical) or from the floor (horizontal). */
+    stripes: z.array(z.strictObject({ color, width: length })).min(1),
+  }),
+  z.strictObject({ type: z.literal("image"), file: assetPath, width: length, height: length }),
+]);
+
+export const FURNITURE_TYPES = [
+  "box",
+  "sofa",
+  "bed",
+  "table",
+  "chair",
+  "cabinet",
+  "shelf",
+  "rug",
+  "tv",
+  "lamp",
+  "plant",
+  "stairs",
+] as const;
+
+const furnitureSchema = z.strictObject({
+  type: z.enum(FURNITURE_TYPES),
+  name: z.string().optional(),
+  /** Centre of the piece, measured from the first corner of the room. */
+  position: planPoint,
+  /** Width, depth, height. */
+  size: z.tuple([length, length, length]),
+  /** Degrees clockwise, seen from above. At 0 the front points down on the plan. */
+  rotation: z.number().default(0),
+  /** Height of the underside above the floor, for example for wall cabinets. */
+  lift: distance.default(0),
+  color: color.optional(),
+});
+
+export const designFileSchema = z.strictObject({
+  room: id,
+  floor: finishSchema.optional(),
+  /** "default" applies to every wall without its own entry. */
+  walls: z.record(z.union([z.literal("default"), wallLetter]), finishSchema.optional()).default({}),
+  furniture: z.array(furnitureSchema).default([]),
+});
+
+export type PlanPoint = z.infer<typeof planPoint>;
+export type HouseFile = z.infer<typeof houseFileSchema>;
+export type Floor = z.infer<typeof floorSchema>;
+export type Room = z.infer<typeof roomSchema>;
+export type Opening = z.infer<typeof openingSchema>;
+export type WallLocation = z.infer<typeof wallLocation>;
+export type ElectricalFile = z.infer<typeof electricalFileSchema>;
+export type Panel = Omit<z.infer<typeof panelSchema>, "devices">;
+export type Cable = z.infer<typeof cableSchema>;
+export type Finish = z.infer<typeof finishSchema>;
+export type Furniture = z.infer<typeof furnitureSchema>;
+export type RoomDesign = z.infer<typeof designFileSchema>;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+export type PanelLocation = z.infer<typeof panelLocation>;
+export type Device = Omit<z.infer<typeof deviceSchema>, "location"> & {
+  location?: z.infer<typeof deviceSchema>["location"] | PanelLocation;
+};
