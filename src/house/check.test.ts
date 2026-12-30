@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkHouse, type IssueCode } from "./check.ts";
 import type { House } from "./house.ts";
-import type { Device } from "./schema.ts";
-import { testCable, testDevice, testFloor, testHouse } from "./testHouse.ts";
+import type { Device, LowWall } from "./schema.ts";
+import { roomWithPartition, testCable, testDevice, testFloor, testHouse } from "./testHouse.ts";
 
 const socketCable = testCable("breaker", "socket");
 
@@ -90,4 +90,31 @@ test("openings must fit into their wall", () => {
   assert.deepEqual(codes(testHouse({ floors: [testFloor({ openings: [opening] })] })), [
     "outside_wall",
   ]);
+});
+
+/** The test house with a partition in the left room and one socket. */
+function withPartition(lowWalls: LowWall[], socket: Partial<Device> = {}): House {
+  const [, rightRoom] = testFloor().rooms;
+  assert(rightRoom);
+  const floors = [testFloor({ rooms: [roomWithPartition(lowWalls), rightRoom] })];
+  return { ...withSocket(socket), floors };
+}
+
+test("devices fit on a low wall only up to its height", () => {
+  const lowWalls = [{ walls: ["E", "F", "G"], height: 200 }];
+  const at = (height: number) => ({ location: { room: "left", wall: "E", offset: 50, height } });
+  assert.deepEqual(codes(withPartition(lowWalls, at(190))), []);
+  assert.deepEqual(codes(withPartition(lowWalls, at(210))), ["outside_wall"]);
+});
+
+test("the sides of a low wall must exist, be connected and stay below the ceiling", () => {
+  const invalid: LowWall[][] = [
+    [{ walls: ["E", "G"], height: 200 }],
+    [{ walls: ["G", "F", "E"], height: 200 }],
+    [{ walls: ["H", "I"], height: 200 }],
+    [{ walls: ["E", "F", "G"], height: 250 }],
+  ];
+  for (const lowWalls of invalid) {
+    assert.deepEqual(codes(withPartition(lowWalls)), ["invalid_low_wall"]);
+  }
 });

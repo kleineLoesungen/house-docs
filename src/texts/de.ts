@@ -37,6 +37,8 @@ const ISSUE_TEXTS: Record<IssueCode, (detail: string) => string> = {
     `„${detail}“ hat mehrere Kanäle. Bitte einen angeben, z. B. „${detail}/1“.`,
   missing_asset: (detail) => `Bild „assets/${detail}“ fehlt.`,
   corners_not_clockwise: () => "Die Ecken müssen im Uhrzeigersinn angegeben sein.",
+  invalid_low_wall: (detail) =>
+    `Niedrige Wand ${detail}: Die Seiten müssen zusammenhängen, im Uhrzeigersinn stehen, nur einmal vorkommen und niedriger als das Geschoss sein.`,
   outside_wall: () => "Liegt außerhalb der Wandfläche.",
   outside_room: (detail) => `Liegt außerhalb von „${detail}“.`,
   opening_without_far_side: () =>

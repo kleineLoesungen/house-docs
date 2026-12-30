@@ -2,13 +2,15 @@
 import {
   findWall,
   fromFirstCorner,
+  isConnected,
   isInside,
   resolveOpening,
   signedDoubleArea,
+  wallHeight,
 } from "./geometry.ts";
 import { findRoom, type House } from "./house.ts";
 import { findCircuit, indexDevices, parseReference, traceToSupply } from "./power.ts";
-import type { Cable, Device, DeviceType, Finish, Floor, WallLocation } from "./schema.ts";
+import type { Cable, Device, DeviceType, Finish, Floor, Room, WallLocation } from "./schema.ts";
 
 export type IssueCode =
   | "invalid_file"
@@ -21,6 +23,7 @@ export type IssueCode =
   | "missing_channel"
   | "missing_asset"
   | "corners_not_clockwise"
+  | "invalid_low_wall"
   | "outside_wall"
   | "outside_room"
   | "opening_without_far_side"
@@ -110,12 +113,25 @@ function checkFloor(floor: Floor): Issue[] {
     const wall = findWall(room, opening.wall);
     if (!wall) return [error("unknown_wall", opening.id, opening.wall)];
     const isTooWide = opening.offset + opening.width > wall.length;
-    const isTooHigh = opening.sill + opening.height > floor.height;
+    const isTooHigh = opening.sill + opening.height > wallHeight(floor, room, opening.wall);
     if (isTooWide || isTooHigh) return [error("outside_wall", opening.id)];
     if (!resolveOpening(floor, opening)) return [error("opening_without_far_side", opening.id)];
     return [];
   });
-  return [...wrongOrder, ...openings];
+  return [...wrongOrder, ...floor.rooms.flatMap((room) => checkLowWalls(floor, room)), ...openings];
+}
+
+function checkLowWalls(floor: Floor, room: Room): Issue[] {
+  const allLetters = room.low_walls.flatMap(({ walls }) => walls);
+  return room.low_walls
+    .filter((lowWall) => {
+      const isRepeated = lowWall.walls.some(
+        (letter) => allLetters.indexOf(letter) !== allLetters.lastIndexOf(letter),
+      );
+      const isLow = lowWall.height < floor.height;
+      return isRepeated || !isLow || !isConnected(room, lowWall);
+    })
+    .map(({ walls }) => error("invalid_low_wall", room.id, walls.join(", ")));
 }
 
 function checkLocations(house: House): Issue[] {
@@ -142,7 +158,8 @@ function checkWallLocation(house: House, id: string, location: WallLocation): Is
   if (!found) return [error("unknown_room", id, location.room)];
   const wall = findWall(found.room, location.wall);
   if (!wall) return [error("unknown_wall", id, location.wall)];
-  const isOutside = location.offset > wall.length || location.height > found.floor.height;
+  const height = wallHeight(found.floor, found.room, location.wall);
+  const isOutside = location.offset > wall.length || location.height > height;
   return isOutside ? [error("outside_wall", id)] : [];
 }
 
