@@ -153,6 +153,20 @@ panels:
           modules: 4,
         }
 
+  # Unterputz-Verteiler im Bad: nur Klemmen. Jede Klemme zeigt auf das, woran ihre Ader hängt.
+  - id: UV-BAD
+    name: Raumverteiler Bad
+    location: { room: bathroom, wall: C, offset: 60, certainty: assumed }
+    devices:
+      - { id: KL-BAD-1, type: terminal, name: Klemme Licht, power_from: ACT-OG-01/3 }
+      - { id: KL-BAD-2, type: terminal, name: Klemme Dauerstrom, power_from: F-OG-02 }
+      - {
+          id: KL-BAD-3,
+          type: terminal,
+          name: Klemme Reserve,
+          note: "Ader liegt, ist aber nicht angeschlossen.",
+        }
+
   - id: UV-OG
     name: Unterverteilung Obergeschoss
     location: { room: landing, wall: B, offset: 60, height: 160 }

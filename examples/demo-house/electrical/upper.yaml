@@ -60,14 +60,14 @@ devices:
       id: S-OG-04,
       type: socket,
       name: Waschtisch,
-      power_from: F-OG-02,
+      power_from: KL-BAD-2,
       location: { room: bathroom, wall: B, offset: 190, height: 115 },
     }
   - {
       id: L-OG-03,
       type: light,
       name: Deckenlicht Bad,
-      power_from: ACT-OG-01/3,
+      power_from: KL-BAD-1,
       controlled_by: [T-OG-03],
       location: { room: bathroom, ceiling: [196, 150] },
     }

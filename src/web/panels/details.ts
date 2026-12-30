@@ -70,17 +70,19 @@ function renderPanel(house: House, panel: Panel, actions: DetailsActions): HTMLE
   const inside = house.devices.filter(
     ({ location }) => location && "panel" in location && location.panel === panel.id,
   );
+  const cables = house.cables.filter(({ from, to }) => from === panel.id || to === panel.id);
   const { wall, offset, height } = panel.location;
   return element(
     "aside",
     "details",
     renderHeader(panel.name, panel.id, actions),
     renderFacts([
-      [TEXT.position, TEXT.onWall(wall, offset, height)],
+      [TEXT.position, withCertainty(TEXT.onWall(wall, offset, height), panel.location.certainty)],
       [TEXT.note, panel.note],
     ]),
     button(TEXT.show, () => actions.showInRoom(panel.id)),
     renderDeviceList(house, UI.views.electrical, inside, actions),
+    renderCableList(cables, actions),
     renderPhotos(panel.photos),
   );
 }
@@ -92,6 +94,8 @@ function renderCable(house: House, cable: Cable, actions: DetailsActions): HTMLE
       [TEXT.to, cable.to],
     ] as const
   ).map(([label, reference]) => {
+    const panel = house.panels.find(({ id }) => id === reference);
+    if (panel) return renderPanelLink(label, panel, actions);
     const device = house.devices.find(({ id }) => id === parseReference(reference).id);
     return renderDeviceList(house, label, device ? [device] : [], actions);
   });
@@ -127,8 +131,16 @@ function describeLocation(house: House, { location }: Device): string | undefine
   if ("panel" in location) {
     return house.panels.find((panel) => panel.id === location.panel)?.name;
   }
-  if ("wall" in location) return TEXT.onWall(location.wall, location.offset, location.height);
-  return "ceiling" in location ? TEXT.onCeiling : TEXT.onFloor;
+  if ("wall" in location) {
+    const { wall, offset, height } = location;
+    return withCertainty(TEXT.onWall(wall, offset, height), location.certainty);
+  }
+  const surface = "ceiling" in location ? TEXT.onCeiling : TEXT.onFloor;
+  return withCertainty(surface, location.certainty);
+}
+
+function withCertainty(position: string, certainty: "known" | "assumed" | undefined): string {
+  return certainty === "assumed" ? `${position} (${TEXT.assumed})` : position;
 }
 
 function renderChain(house: House, device: Device, actions: DetailsActions): HTMLElement {
@@ -158,6 +170,12 @@ function renderDeviceList(
     element("li", "", deviceButton(device, roomNameOfDevice(house, device) ?? "", actions)),
   );
   return element("section", "", element("h3", "", heading), element("ul", "list", ...entries));
+}
+
+function renderPanelLink(heading: string, panel: Panel, actions: DetailsActions): HTMLElement {
+  const label = [panel.name, element("span", "id", panel.id)];
+  const link = button(label, () => actions.select(panel.id), "entry");
+  return element("section", "list", element("h3", "", heading), link);
 }
 
 /** Button that selects a device; the second line shows its id and one more fact. */

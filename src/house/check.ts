@@ -9,7 +9,13 @@ import {
   wallHeight,
 } from "./geometry.ts";
 import { findRoom, type House } from "./house.ts";
-import { findCircuit, indexDevices, parseReference, traceToSupply } from "./power.ts";
+import {
+  findCircuit,
+  findFeedingPanel,
+  indexDevices,
+  parseReference,
+  traceToSupply,
+} from "./power.ts";
 import type { Cable, Device, DeviceType, Finish, Floor, Room, WallLocation } from "./schema.ts";
 
 export type IssueCode =
@@ -32,6 +38,7 @@ export type IssueCode =
   | "chain_loop"
   | "no_overcurrent_protection"
   | "no_location"
+  | "no_height"
   | "cable_contradicts_chain"
   | "no_cable";
 
@@ -56,9 +63,17 @@ const BEFORE_PROTECTION: ReadonlySet<DeviceType> = new Set([
   "rcbo",
   "fuse",
 ]);
-/** May run on battery, radio or bus power and therefore need no `power_from`. */
-const POWER_OPTIONAL: ReadonlySet<DeviceType> = new Set(["supply", "switch", "sensor", "other"]);
+/** May run on battery, radio or bus power or be out of use, and therefore need no `power_from`. */
+const POWER_OPTIONAL: ReadonlySet<DeviceType> = new Set([
+  "supply",
+  "switch",
+  "sensor",
+  "terminal",
+  "other",
+]);
 
+/** Distance of two sockets in one frame: 7.1 cm, with some tolerance for measuring. */
+const MAX_FRAME_PITCH_CM = 8;
 /** Cables starting here carry signals, so they do not have to follow the power chain. */
 const SIGNAL_SOURCES: ReadonlySet<DeviceType> = new Set([
   "switch",
@@ -159,8 +174,10 @@ function checkWallLocation(house: House, id: string, location: WallLocation): Is
   const wall = findWall(found.room, location.wall);
   if (!wall) return [error("unknown_wall", id, location.wall)];
   const height = wallHeight(found.floor, found.room, location.wall);
-  const isOutside = location.offset > wall.length || location.height > height;
-  return isOutside ? [error("outside_wall", id)] : [];
+  const isTooHigh = location.height !== undefined && location.height > height;
+  const isOutside = location.offset > wall.length || isTooHigh;
+  if (isOutside) return [error("outside_wall", id)];
+  return location.height === undefined ? [warning("no_height", id)] : [];
 }
 
 function checkPower(house: House): Issue[] {
@@ -216,10 +233,35 @@ function checkCables(house: House): Issue[] {
   const cableIssues = house.cables.flatMap((cable) => checkCable(house, devices, cable));
   const powerCables = house.cables.filter((cable) => !isSignalCable(devices, cable));
   const connected = new Set(powerCables.map((cable) => parseReference(cable.to).id));
+  const reached = addFrameNeighbours(house.devices, connected);
   const withoutCable = house.devices
-    .filter((device) => needsCable(device) && !connected.has(device.id))
+    .filter((device) => needsCable(device) && !reached.has(device.id))
     .map((device) => warning("no_cable", device.id, device.power_from));
   return [...cableIssues, ...withoutCable];
+}
+
+/** Sockets side by side in one frame share the cable that arrives at one of them. */
+function addFrameNeighbours(devices: Device[], connected: ReadonlySet<string>): Set<string> {
+  const reached = new Set(connected);
+  const queue = devices.filter((device) => connected.has(device.id));
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    const source = next;
+    const neighbours = devices.filter(
+      (device) => !reached.has(device.id) && isInSameFrame(source, device),
+    );
+    for (const neighbour of neighbours) reached.add(neighbour.id);
+    queue.push(...neighbours);
+  }
+  return reached;
+}
+
+function isInSameFrame(first: Device, second: Device): boolean {
+  const own = first.location;
+  const other = second.location;
+  if (!own || !other || !("wall" in own) || !("wall" in other)) return false;
+  const isSameWall = own.room === other.room && own.wall === other.wall;
+  const isNextTo = Math.abs(own.offset - other.offset) <= MAX_FRAME_PITCH_CM;
+  return isSameWall && isNextTo && own.height === other.height;
 }
 
 /** Wiring inside a panel is not documented as a cable. */
@@ -229,9 +271,10 @@ function needsCable(device: Device): boolean {
 }
 
 function checkCable(house: House, devices: Map<string, Device>, cable: Cable): Issue[] {
-  const references = [cable.from, cable.to].flatMap((reference) =>
-    checkReference(devices, cable.id, reference),
-  );
+  const panelIds = new Set(house.panels.map((panel) => panel.id));
+  const references = [cable.from, cable.to]
+    .filter((reference) => !panelIds.has(reference))
+    .flatMap((reference) => checkReference(devices, cable.id, reference));
   if (references.length > 0) return references;
 
   const isUnknownFloor =
@@ -240,8 +283,23 @@ function checkCable(house: House, devices: Map<string, Device>, cable: Cable): I
 
   if (isSignalCable(devices, cable)) return [];
   const target = devices.get(parseReference(cable.to).id);
-  const isContradiction = target?.power_from !== cable.from;
-  return isContradiction ? [error("cable_contradicts_chain", cable.id, target?.power_from)] : [];
+  if (!target?.power_from) return [];
+  const isConsistent =
+    target.power_from === cable.from || isFromFeedingPanel(devices, cable.from, target);
+  return isConsistent ? [] : [error("cable_contradicts_chain", cable.id, target.power_from)];
+}
+
+/**
+ * A cable may start at the panel that feeds the device, or at another device of the same panel:
+ * with several cores, some only pass through a socket on their way to the next device.
+ */
+function isFromFeedingPanel(devices: Map<string, Device>, from: string, target: Device): boolean {
+  const panelId = findFeedingPanel(devices, target);
+  if (panelId === undefined) return false;
+  const source = devices.get(parseReference(from).id);
+  if (!source) return from === panelId;
+  const isInsidePanel = source.location !== undefined && "panel" in source.location;
+  return !isInsidePanel && findFeedingPanel(devices, source) === panelId;
 }
 
 function isSignalCable(devices: Map<string, Device>, cable: Cable): boolean {
