@@ -1,6 +1,6 @@
 /** Panels as they look when the door is open, and below them each circuit with its consumers. */
 import type { House } from "../../house/house.ts";
-import { findCircuit, indexDevices, OVERCURRENT_PROTECTION } from "../../house/power.ts";
+import { fedBy, findCircuit, indexDevices, OVERCURRENT_PROTECTION } from "../../house/power.ts";
 import type { Device, Panel, PanelLocation } from "../../house/schema.ts";
 import { UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
@@ -16,24 +16,55 @@ export function renderElectrical(
   selectedId: string | undefined,
   select: (id: string) => void,
 ): HTMLElement {
-  const sections = house.panels.map((panel) => {
-    const mounted = house.devices
-      .filter(isMounted)
-      .filter((device) => device.location.panel === panel.id);
-    return element(
-      "section",
-      "panel",
-      element(
-        "h2",
-        "",
-        button(panel.name, () => select(panel.id)),
-      ),
-      ...renderRails(mounted, selectedId, select),
-      element("h3", "", UI.circuitsHeading),
-      renderCircuits(house, panel, mounted, select),
-    );
-  });
-  return element("div", "page", ...sections);
+  const sections = panelsInReadingOrder(house).map((panel) => ({
+    panel,
+    node: renderPanel(house, panel, selectedId, select),
+  }));
+  const jumpButtons = sections.map(({ panel, node }) =>
+    button(panel.name, () => node.scrollIntoView({ behavior: "smooth" })),
+  );
+  return element(
+    "div",
+    "page",
+    element("nav", "group", ...jumpButtons),
+    ...sections.map(({ node }) => node),
+  );
+}
+
+/** Panels with breakers first, then other cabinets, then the room panels. */
+function panelsInReadingOrder(house: House): Panel[] {
+  const rank = (panel: Panel): number => {
+    const mounted = mountedIn(house, panel);
+    if (mounted.some((device) => OVERCURRENT_PROTECTION.has(device.type))) return 0;
+    return mounted.every(isTerminal) ? 2 : 1;
+  };
+  return house.panels.toSorted((a, b) => rank(a) - rank(b));
+}
+
+function mountedIn(house: House, panel: Panel): MountedDevice[] {
+  return house.devices.filter(isMounted).filter((device) => device.location.panel === panel.id);
+}
+
+function renderPanel(
+  house: House,
+  panel: Panel,
+  selectedId: string | undefined,
+  select: (id: string) => void,
+): HTMLElement {
+  const mounted = mountedIn(house, panel);
+  const title = button(panel.name, () => select(panel.id));
+  return element(
+    "section",
+    "panel",
+    element("h2", "", title),
+    ...renderRails(
+      mounted.filter((device) => !isTerminal(device)),
+      selectedId,
+      select,
+    ),
+    renderCircuits(house, panel, mounted, select),
+    renderTerminals(house, mounted, select),
+  );
 }
 
 function isMounted(device: Device): device is MountedDevice {
@@ -86,31 +117,66 @@ function renderModule(
   return node;
 }
 
+/** Every breaker with the consumers it protects. */
 function renderCircuits(
   house: House,
   panel: Panel,
   mounted: MountedDevice[],
   select: (id: string) => void,
-): HTMLElement {
+): HTMLElement | undefined {
   const devices = indexDevices(house.devices);
-  const circuits = mounted
+  const cards = mounted
     .filter((device) => OVERCURRENT_PROTECTION.has(device.type))
     .map((breaker) => {
       const consumers = house.devices.filter((device) => {
         const isInThisPanel = isMounted(device) && device.location.panel === panel.id;
-        return !isInThisPanel && findCircuit(devices, device)?.id === breaker.id;
+        const isInCircuit = findCircuit(devices, device)?.id === breaker.id;
+        return !isInThisPanel && device.type !== "terminal" && isInCircuit;
       });
-      const entries = consumers.map((device) =>
-        element("li", "", deviceButton(device, roomNameOfDevice(house, device) ?? "", { select })),
-      );
-      const summary = consumers.length === 0 ? UI.circuitEmpty : UI.deviceCount(consumers.length);
-      return element(
-        "article",
-        "circuit",
-        deviceButton(breaker, breaker.rating ?? "", { select }),
-        element("p", "muted", summary),
-        element("ul", "list", ...entries),
-      );
+      return renderSourceCard(house, breaker, consumers, select);
     });
-  return element("div", "circuits", ...circuits);
+  return renderCards(UI.circuitsHeading, cards);
+}
+
+/** Every terminal of a room panel with what is connected behind it. */
+function renderTerminals(
+  house: House,
+  mounted: MountedDevice[],
+  select: (id: string) => void,
+): HTMLElement | undefined {
+  const cards = mounted.filter(isTerminal).map((terminal) => {
+    const consumers = fedBy(house.devices, terminal.id).filter((device) => !isTerminal(device));
+    return renderSourceCard(house, terminal, consumers, select);
+  });
+  return renderCards(UI.terminalsHeading, cards);
+}
+
+function isTerminal(device: Device): boolean {
+  return device.type === "terminal";
+}
+
+function renderCards(heading: string, cards: HTMLElement[]): HTMLElement | undefined {
+  if (cards.length === 0) return undefined;
+  return element("div", "", element("h3", "", heading), element("div", "circuits", ...cards));
+}
+
+/** A breaker or terminal and the consumers behind it. */
+function renderSourceCard(
+  house: House,
+  source: Device,
+  consumers: Device[],
+  select: (id: string) => void,
+): HTMLElement {
+  const entries = consumers.map((device) =>
+    element("li", "", deviceButton(device, roomNameOfDevice(house, device) ?? "", { select })),
+  );
+  const summary = consumers.length === 0 ? UI.circuitEmpty : UI.deviceCount(consumers.length);
+  const origin = source.power_from ?? (isTerminal(source) ? UI.withoutPower : "");
+  return element(
+    "article",
+    "circuit",
+    deviceButton(source, source.rating ?? origin, { select }),
+    element("p", "muted", summary),
+    element("ul", "list", ...entries),
+  );
 }

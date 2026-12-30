@@ -3,6 +3,13 @@ import type { Issue } from "../../house/check.ts";
 import { issueText, SEVERITY_NAMES, UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
 
+/** Issues with the same text, for example all devices without a height. */
+interface IssueGroup {
+  severity: Issue["severity"];
+  text: string;
+  subjects: string[];
+}
+
 /** @param canSelect tells whether a subject is a device, panel or cable that can be opened */
 export function renderIssues(
   issues: Issue[],
@@ -11,17 +18,31 @@ export function renderIssues(
 ): HTMLElement {
   if (issues.length === 0) return element("div", "page", element("p", "", UI.issuesNone));
 
-  const errorsFirst = issues.toSorted((a, b) => a.severity.localeCompare(b.severity));
-  const rows = errorsFirst.map((issue) => {
-    const subject = canSelect(issue.subject)
-      ? button(issue.subject, () => select(issue.subject))
-      : element("span", "id", issue.subject);
+  const rows = groupByText(issues).map((group) => {
+    const subjects = group.subjects.map((subject) =>
+      canSelect(subject) ? button(subject, () => select(subject)) : element("span", "id", subject),
+    );
     return element(
       "li",
-      `issue ${issue.severity}`,
-      element("strong", "", SEVERITY_NAMES[issue.severity]),
-      element("div", "", subject, element("p", "", issueText(issue))),
+      `issue ${group.severity}`,
+      element("strong", "", SEVERITY_NAMES[group.severity]),
+      element("div", "stack", element("p", "", group.text), element("div", "group", ...subjects)),
     );
   });
   return element("div", "page", element("ul", "", ...rows));
+}
+
+/** Errors first, then small groups, because large ones are usually routine work. */
+function groupByText(issues: Issue[]): IssueGroup[] {
+  const groups = new Map<string, IssueGroup>();
+  for (const issue of issues) {
+    const text = issueText(issue);
+    const key = `${issue.severity} ${text}`;
+    const group = groups.get(key) ?? { severity: issue.severity, text, subjects: [] };
+    group.subjects.push(issue.subject);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort(
+    (a, b) => a.severity.localeCompare(b.severity) || a.subjects.length - b.subjects.length,
+  );
 }
