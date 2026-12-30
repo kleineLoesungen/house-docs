@@ -19,8 +19,10 @@ const MAX_PITCH = 1.3;
 /** After a pause of the browser the visitor must not jump through the house. */
 const MAX_FRAME_SECONDS = 0.1;
 const ARRIVED_CM = 3;
-/** Slower progress towards the target means that a wall is in the way. */
-const MIN_PROGRESS_SHARE = 0.01;
+/** Without getting closer to the target for this long, a wall is in the way. */
+const GIVE_UP_AFTER_SECONDS = 0.4;
+/** Smaller gains are only the trembling caused by keeping distance to a wall. */
+const MIN_PROGRESS_CM = 1;
 
 type Action = "forward" | "back" | "left" | "right" | "turnLeft" | "turnRight";
 
@@ -44,6 +46,9 @@ export class WalkControls {
   #obstacles: Obstacle[] = [];
   #position: PlanPoint = [0, 0];
   #target?: PlanPoint;
+  /** Smallest distance to the target so far, and how long ago it was reached. */
+  #closest = Infinity;
+  #secondsWithoutProgress = 0;
   /** Turn to the left in radians; 0 looks up on the plan. */
   #yaw = 0;
   #pitch = 0;
@@ -87,6 +92,8 @@ export class WalkControls {
 
   walkTo(target: PlanPoint): void {
     this.#target = target;
+    this.#closest = Infinity;
+    this.#secondsWithoutProgress = 0;
     this.#requestFrame();
   }
 
@@ -102,19 +109,24 @@ export class WalkControls {
 
     this.#yaw += this.#direction("turnLeft", "turnRight") * TURNING_SPEED_PER_SECOND * seconds;
     const distance = WALKING_SPEED_CM_PER_SECOND * seconds;
-    if (this.#target) this.#walkToTarget(this.#target, distance);
+    if (this.#target) this.#walkToTarget(this.#target, seconds);
     else this.#walkWithKeys(distance);
     this.#placeCamera();
   }
 
-  #walkToTarget(target: PlanPoint, distance: number): void {
-    if (distance === 0) return;
-    const remaining = distanceBetween(this.#position, target);
-    const next = stepTowards(this.#position, target, distance);
+  #walkToTarget(target: PlanPoint, seconds: number): void {
+    const next = stepTowards(this.#position, target, WALKING_SPEED_CM_PER_SECOND * seconds);
     this.#position = walkTowards(this.#obstacles, this.#position, next);
-    const progress = remaining - distanceBetween(this.#position, target);
-    const isStuck = progress < distance * MIN_PROGRESS_SHARE;
-    const hasArrived = remaining - progress < ARRIVED_CM;
+
+    const remaining = distanceBetween(this.#position, target);
+    if (remaining < this.#closest - MIN_PROGRESS_CM) {
+      this.#closest = remaining;
+      this.#secondsWithoutProgress = 0;
+    } else {
+      this.#secondsWithoutProgress += seconds;
+    }
+    const isStuck = this.#secondsWithoutProgress > GIVE_UP_AFTER_SECONDS;
+    const hasArrived = remaining < ARRIVED_CM;
     if (isStuck || hasArrived) this.#target = undefined;
   }
 
