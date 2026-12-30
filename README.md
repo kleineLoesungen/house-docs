@@ -1,1 +1,80 @@
 # house-docs
+
+Dokumentiert ein Haus aus einfachen Textdateien: Stromkette vom Hausanschluss bis zur Steckdose, Räume in 3D, Möbel und Wandgestaltung. Die App zeigt nur an; geändert wird ausschließlich in den Dateien.
+
+> **Dieses Repo ist öffentlich. Echte Hausdaten gehören nicht hinein.** Sie liegen im Ordner `house/`, den Git ignoriert.
+
+## Schnellstart
+
+Voraussetzung: Node.js ab 22.18.
+
+```bash
+npm install
+npm run build
+npm start        # http://localhost:8080 mit dem Musterhaus
+npm test
+```
+
+Eigenes Haus anlegen:
+
+```bash
+cp -r examples/demo-house house
+cp .env.example .env      # darin HOUSE_DIR=./house setzen
+npm run check             # prüft die Dateien
+npm start                 # nach Änderungen genügt es, die Seite neu zu laden
+```
+
+Wie die Dateien aufgebaut sind, steht in [docs/dateiformat.md](docs/dateiformat.md).
+
+Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eigenes Git-Repo sein (`git init house`), das du nur privat sicherst.
+
+## Konfiguration
+
+Umgebungsvariablen oder `.env`, Vorlage in `.env.example`:
+
+| Variable        | Bedeutung                                       | Standard                |
+| --------------- | ----------------------------------------------- | ----------------------- |
+| `HOUSE_DIR`     | Ordner mit den Hausdateien                      | `./examples/demo-house` |
+| `HOST`          | Netzwerkadresse, auf der die App lauscht        | `127.0.0.1`             |
+| `PORT`          | Port                                            | `8080`                  |
+| `ALLOWED_HOSTS` | Namen, unter denen die App geöffnet werden darf | `localhost,127.0.0.1`   |
+
+## Aufbau
+
+| Ordner                 | Inhalt                                                    |
+| ---------------------- | --------------------------------------------------------- |
+| `src/house/`           | Fachlogik: Dateiformat, Geometrie, Stromkette, Prüfregeln |
+| `src/server/`          | liest die Dateien und liefert sie aus (nur lesend)        |
+| `src/web/`             | Oberfläche und 3D-Ansicht                                 |
+| `src/texts/`           | alle deutschen Texte                                      |
+| `examples/demo-house/` | erfundenes Musterhaus                                     |
+| `docs/`                | Dateiformat und Architektur-Entscheidungen                |
+| `site/`                | Produktseite                                              |
+
+Zum Entwickeln `npm start` und in einem zweiten Terminal `npm run dev` starten.
+
+## Betrieb
+
+```bash
+HOUSE_DIR=/pfad/zu/house ALLOWED_HOSTS=haus.example.internal docker compose up -d --build
+```
+
+Der Container ist nur auf dem Server selbst erreichbar und **hat keine eigene Anmeldung**. Für den Zugriff aus dem Heimnetz oder per VPN gehört ein Reverse-Proxy davor, der TLS und Anmeldung übernimmt. Beispiel für Caddy auf demselben Server:
+
+```caddyfile
+haus.example.internal {
+	@outside not remote_ip private_ranges
+	abort @outside
+	basic_auth {
+		# Hash erzeugen: caddy hash-password
+		benutzername <hash>
+	}
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+Keine Portfreigabe im Router einrichten: Grundriss und Technik eines bewohnten Hauses gehören nicht ins Internet.
+
+## Lizenz
+
+[GPL-3.0](LICENSE)

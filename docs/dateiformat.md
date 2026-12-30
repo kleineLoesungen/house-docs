@@ -1,0 +1,159 @@
+# Dateiformat
+
+Alle Angaben in **Zentimetern**. Unbekannte Felder meldet die App als Fehler, damit Tippfehler auffallen. Nach jeder Änderung `npm run check` ausführen.
+
+```
+house.yaml            Name des Hauses
+floors/*.yaml         je Geschoss: Umriss, Räume, Türen, Fenster
+electrical/*.yaml     Verteiler, Geräte, Leitungen (beliebig aufteilbar)
+design/*.yaml         je Raum: Wände, Boden, Möbel
+assets/               Bilder (png, jpg, webp), z. B. textures/ und photos/
+```
+
+IDs bestehen aus Buchstaben, Ziffern, `-` und `_` und sind im ganzen Haus eindeutig. Bewährt hat sich, was auch auf dem Etikett im Schaltschrank steht.
+
+## Reihenfolge beim Erfassen
+
+1. Umriss und Räume eines Geschosses, dann `npm run check` und in 3D ansehen.
+2. Türen und Fenster.
+3. Verteiler mit Sicherungen und Aktoren.
+4. Steckdosen, Licht, Rollläden, Schalter mit Lage und `power_from`.
+5. Leitungen, Verlauf nur wo bekannt. Wandfotos dazulegen.
+6. Gestaltung und Möbel.
+
+## Geschosse: `floors/*.yaml`
+
+Nullpunkt ist die linke obere Außenecke des Grundrisses, `x` zeigt nach rechts, `y` nach unten. Für Räume zählt das **lichte Maß**. Die Wandstärke ergibt sich aus dem Abstand zwischen den Räumen.
+
+```yaml
+id: ground
+name: Erdgeschoss
+elevation: 0 # Höhe des Fußbodens, Obergeschoss z. B. 280
+height: 250 # Raumhöhe
+outline: [[0, 0], [1000, 0], [1000, 800], [0, 800]]
+rooms:
+  - id: living-room
+    name: Wohnzimmer
+    corners: [[36, 36], [560, 36], [560, 764], [36, 764]]
+openings:
+  - {
+      id: O-EG-05,
+      type: window,
+      room: living-room,
+      wall: A,
+      offset: 140,
+      width: 240,
+      height: 130,
+      sill: 90,
+    }
+```
+
+**Ecken im Uhrzeigersinn** angeben, auch bei L-förmigen Räumen. Daraus ergeben sich die Wandbuchstaben:
+
+```
+Ecke 1 ──── A ──── Ecke 2
+  │                  │
+  D                  B
+  │                  │
+Ecke 4 ──── C ──── Ecke 3
+```
+
+**`offset` ist der Abstand von der linken Ecke, wenn du im Raum stehst und auf die Wand schaust.** Das gilt für Türen, Fenster und Geräte.
+
+`type` ist `door`, `window` oder `passage` (Durchgang). `offset` meint den linken Rand, `sill` die Brüstungshöhe. Eine Tür zwischen zwei Räumen wird nur einmal eingetragen.
+
+## Elektrik: `electrical/*.yaml`
+
+Jede Datei darf `panels`, `devices` und `cables` enthalten.
+
+### Geräte
+
+```yaml
+devices:
+  - id: L-EG-01
+    type: light
+    name: Deckenlicht Sofa
+    power_from: ACT-01/1 # einen Schritt Richtung Hausanschluss, hier Aktor Kanal 1
+    controlled_by: [T-EG-01] # wer schaltet, ist eine eigene Angabe
+    location: { room: living-room, ceiling: [262, 540] }
+```
+
+| Feld                      | Bedeutung                                                                                          |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `type`                    | siehe unten                                                                                        |
+| `power_from`              | wovon das Gerät direkt gespeist wird. Durchgeschleifte Steckdosen zeigen auf die vorige Steckdose. |
+| `controlled_by`           | Schalter, Taster oder Sensoren                                                                     |
+| `channels`                | Anzahl Kanäle eines Aktors. Verweise brauchen dann den Kanal: `ACT-01/2`                           |
+| `rating`, `model`, `note` | freier Text, z. B. `B16`                                                                           |
+| `photos`                  | Bilder unterhalb von `assets/`, z. B. `[photos/wand.jpg]`                                          |
+
+Lage, eine von drei Formen (`ceiling` und `floor` ab der ersten Raumecke):
+
+```yaml
+location: { room: kitchen, wall: A, offset: 70, height: 115 }
+location: { room: kitchen, ceiling: [196, 150] }
+location: { room: kitchen, floor: [100, 80] }
+```
+
+Typen: `supply` Hausanschluss · `meter` Zähler · `main_switch` Hauptschalter · `surge_protection` Überspannungsschutz · `rcd` FI · `breaker` Sicherung · `rcbo` FI/LS · `fuse` Schmelzsicherung · `power_supply` Netzteil · `controller` Steuerung · `gateway` Gateway · `actuator` Aktor · `junction_box` Abzweigdose · `socket` Steckdose · `switch` Schalter/Taster · `light` Licht · `shutter` Rollladen · `sensor` Sensor · `appliance` Gerät · `other` Sonstiges
+
+### Verteiler
+
+Was im Schrank sitzt, steht direkt beim Verteiler und braucht keine eigene `location`.
+
+```yaml
+panels:
+  - id: HV
+    name: Hauptverteilung
+    location: { room: utility-room, wall: C, offset: 60, height: 150 }
+    devices:
+      - { id: F-01, type: breaker, rating: B16, power_from: FI-01, rail: 2, slot: 1, modules: 1 }
+```
+
+`rail` ist die Reihe, `slot` der Platz in der Reihe, `modules` die Breite in Teilungseinheiten.
+
+### Leitungen
+
+```yaml
+cables:
+  - id: K-EG-01
+    from: F-01
+    to: S-EG-01
+    type: NYM-J 3x1,5
+    photos: [photos/wand.jpg]
+    route: # weglassen, wenn unbekannt
+      floor: ground
+      certainty: known # known = belegt, assumed = vermutet (gestrichelt)
+      points: [[904, 768, 150], [904, 768, 230], [566, 768, 230]] # x, y, Höhe über Boden
+```
+
+In der einzeiligen Schreibweise mit `{ … }` muss Text mit Komma in Anführungszeichen stehen: `type: "NYM-J 3x1,5"`.
+
+`from` und `to` müssen zu `power_from` passen. Ausgenommen sind Signalleitungen, die bei Schalter, Sensor, Steuerung oder Gateway beginnen.
+
+## Gestaltung: `design/*.yaml`
+
+```yaml
+room: child-room
+floor: { type: image, file: textures/oak.png, width: 120, height: 120 }
+walls:
+  default: { type: paint, color: "#f4f1e8" } # alle übrigen Wände
+  D:
+    type: stripes
+    direction: vertical # oder horizontal
+    stripes: [{ color: "#e9c46a", width: 22 }, { color: "#f7f0dc", width: 22 }]
+furniture:
+  - { type: bed, position: [60, 150], size: [100, 205, 55], rotation: 0, color: "#7f9fb5" }
+```
+
+- **Tapete:** `width` und `height` geben an, wie groß das Bild auf der Wand ist; danach wiederholt es sich.
+- **Streifen** wiederholen sich ab der linken Ecke bzw. ab dem Boden. Ein gestrichener Sockel entsteht, wenn die Breiten zusammen die Raumhöhe ergeben (110 + 140 bei 250).
+- **Farben** immer in Anführungszeichen, sonst liest YAML das `#` als Kommentar.
+- **Möbel:** `position` ist die Mitte ab der ersten Raumecke, `size` ist Breite, Tiefe, Höhe. Bei `rotation: 0` zeigt die Vorderseite auf dem Plan nach unten, positive Werte drehen im Uhrzeigersinn. `lift` hebt das Möbel an, z. B. für Hängeschränke.
+- Möbeltypen: `box`, `sofa`, `bed`, `table`, `chair`, `cabinet`, `shelf`, `rug`, `tv`, `lamp`, `plant`, `stairs`
+
+## Prüfung
+
+**Fehler** sind Widersprüche: doppelte IDs, Verweise ins Leere, Verbraucher ohne Sicherung, Geräte außerhalb der Wand. **Lücken** sind fehlende Angaben, etwa eine Leitung ohne Eintrag. `npm run check` endet nur bei Fehlern mit einem Fehlercode.
+
+Die Prüfung vergleicht nur Angaben miteinander. Sie sagt nichts darüber, ob die Anlage den Normen entspricht, und ersetzt vor Bohren oder Arbeiten keine Messung.

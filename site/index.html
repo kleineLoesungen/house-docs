@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>house-docs – dein Haus als Textdateien</title>
+<meta name="description" content="Stromleitungen, Räume in 3D, Möbel und Wandfarben eines Hauses aus einfachen Textdateien. Läuft bei dir zu Hause.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edec,#14191b);--card:light-dark(#fbfcfb,#1d2426);--ink:light-dark(#1b2528,#e8eeec);--muted:light-dark(#55656a,#a0aeb0);--line:light-dark(#cdd5d3,#38444a);--accent:light-dark(#1f5f7a,#7cc0db)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+main,footer{max-width:1040px;margin:auto;padding:0 20px}header{padding:56px 0 28px;max-width:44ch}
+h1{font-size:2.4rem;line-height:1.1;margin:0 0 12px}h2{margin:56px 0 16px;font-size:1.5rem}h3{margin:0 0 6px;font-size:1.05rem}p{margin:0}
+img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}.grid>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start;margin-bottom:36px}ol{margin:0;padding-left:1.3em}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.9rem}a{color:var(--accent)}
+footer{margin-top:56px;padding-block:24px;color:var(--muted);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>house-docs</h1><p>Welche Sicherung gehört zu dieser Steckdose, und wo läuft die Leitung? Dein Haus als Textdateien, sichtbar in 3D.</p></header>
+<img src="img/rooms.png" width="1400" height="860" alt="Erdgeschoss des Musterhauses in 3D mit Möbeln, Steckdosen und Leitungen">
+<h2>Was es kann</h2>
+<div class="grid">
+<div><h3>Lückenlose Stromkette</h3><p>Von jeder Steckdose, Leuchte und jedem Rollladen über Aktor und Sicherung bis zum Hausanschluss.</p></div>
+<div><h3>Räume in 3D</h3><p>Aus den Maßen im Grundriss, mit der Lage von Schaltern, Steckdosen und Sensoren.</p></div>
+<div><h3>Leitungen in der Wand</h3><p>Bekannte Verläufe durchgezogen, vermutete gestrichelt, mit Fotos der offenen Wand.</p></div>
+<div><h3>Einrichten und streichen</h3><p>Möbel grob platzieren, Wände streichen, mit Streifen versehen oder mit eigenen Bildern tapezieren.</p></div>
+<div><h3>Findet Widersprüche</h3><p>Meldet doppelte IDs, fehlende Sicherungen und noch nicht dokumentierte Leitungen.</p></div>
+<div><h3>Bleibt bei dir</h3><p>Läuft auf deinem Rechner oder Heimserver und liest nur deine eigenen Dateien.</p></div>
+</div>
+<h2>So benutzt du es</h2>
+<div class="flow"><div><h3>Sicherung zu einer Leuchte finden</h3><ol><li>Leuchte in 3D anklicken oder suchen.</li><li>Rechts den Weg bis zum Hausanschluss ablesen.</li><li>Sicherung anklicken und sehen, was sie direkt versorgt.</li></ol></div><img src="img/chain.png" width="1400" height="860" alt="Ausgewählte Leuchte mit ihrem Weg bis zum Hausanschluss"></div>
+<div class="flow"><div><h3>Verteiler nachschlagen</h3><ol><li>„Elektrik“ öffnen.</li><li>Verteiler Reihe für Reihe ansehen.</li><li>Darunter je Stromkreis alle Verbraucher mit Raum finden.</li></ol></div><img src="img/panel.png" width="1400" height="860" alt="Verteiler mit Sicherungen, Aktoren und Stromkreisen"></div>
+<div class="flow"><div><h3>Wandfarbe ausprobieren</h3><ol><li>Farbe, Streifen oder Bild in der Datei des Raums eintragen.</li><li>Seite neu laden.</li><li>Raum auswählen und von allen Seiten ansehen.</li></ol></div><img src="img/upper.png" width="1400" height="860" alt="Obergeschoss mit gestreifter und farbig gestrichener Wand"></div>
+<h2>Loslegen</h2>
+<pre>git clone https://github.com/kleineLoesungen/house-docs
+cd house-docs
+npm install
+npm run build
+npm start</pre>
+<p>Danach <code>http://localhost:8080</code> öffnen. Das <a href="https://github.com/kleineLoesungen/house-docs/blob/main/docs/dateiformat.md">Dateiformat</a> ist mit Beispielen beschrieben.</p>
+</main>
+<footer>Version 0.1.0 · <a href="https://github.com/kleineLoesungen/house-docs">Quellcode</a> · <a href="https://github.com/kleineLoesungen/house-docs/blob/main/CHANGELOG.md">Änderungen</a> · GPL-3.0</footer>
+</body>
+</html>
