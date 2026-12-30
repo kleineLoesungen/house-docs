@@ -32,12 +32,12 @@ Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eig
 
 Umgebungsvariablen oder `.env`, Vorlage in `.env.example`:
 
-| Variable        | Bedeutung                                       | Standard                |
-| --------------- | ----------------------------------------------- | ----------------------- |
-| `HOUSE_DIR`     | Ordner mit den Hausdateien                      | `./examples/demo-house` |
-| `HOST`          | Netzwerkadresse, auf der die App lauscht        | `127.0.0.1`             |
-| `PORT` | Port; gilt auch für `npm run dev` und Docker Compose | `8080` |
-| `ALLOWED_HOSTS` | Namen, unter denen die App geöffnet werden darf | `localhost,127.0.0.1`   |
+| Variable        | Bedeutung                                            | Standard                |
+| --------------- | ---------------------------------------------------- | ----------------------- |
+| `HOUSE_DIR`     | Ordner mit den Hausdateien                           | `./examples/demo-house` |
+| `HOST`          | Netzwerkadresse, auf der die App lauscht             | `127.0.0.1`             |
+| `PORT`          | Port; gilt auch für `npm run dev` und Docker Compose | `8080`                  |
+| `ALLOWED_HOSTS` | Namen, unter denen die App geöffnet werden darf      | `localhost,127.0.0.1`   |
 
 ## Aufbau
 
