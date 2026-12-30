@@ -3,7 +3,13 @@ import { test } from "node:test";
 import { isInside } from "./geometry.ts";
 import type { Furniture, Opening, PlanPoint } from "./schema.ts";
 import { roomWithPartition, testFloor } from "./testHouse.ts";
-import { findObstacles, findStandpoint, walkTowards } from "./walking.ts";
+import {
+  findObstacles,
+  findStandpoint,
+  type Obstacle,
+  stepTowards,
+  walkTowards,
+} from "./walking.ts";
 
 const LEFT_ROOM: PlanPoint = [200, 200];
 const RIGHT_ROOM: PlanPoint = [600, 200];
@@ -58,3 +64,27 @@ test("the visitor enters inside the room and not on furniture", () => {
   const isBesideWardrobe = furnished.position[0] < 300 || furnished.position[1] < 280;
   assert(isBesideWardrobe);
 });
+
+test("whoever sees a spot in the next room gets there without catching on the door frame", () => {
+  const obstacles = findObstacles(testFloor({ openings: [opening()] }));
+  // Lines through the door opening (y 160 to 240) that pass close to its sides.
+  for (const startY of [60, 100, 200, 300, 340]) {
+    for (const doorY of [163, 170, 200, 230, 237]) {
+      const from: PlanPoint = [300, startY];
+      const targetY = startY + (doorY - startY) * 1.5;
+      const target: PlanPoint = [450, targetY];
+      const reached = walkInFrames(obstacles, from, target);
+      const isNearTarget = Math.hypot(reached[0] - target[0], reached[1] - target[1]) < 25;
+      assert(isNearTarget, `from ${from} to ${target}, reached ${reached}`);
+    }
+  }
+});
+
+/** Like in the browser: many short moves instead of one long one. */
+function walkInFrames(obstacles: Obstacle[], from: PlanPoint, to: PlanPoint): PlanPoint {
+  let position = from;
+  for (let frame = 0; frame < 300; frame++) {
+    position = walkTowards(obstacles, position, stepTowards(position, to, 3.7));
+  }
+  return position;
+}

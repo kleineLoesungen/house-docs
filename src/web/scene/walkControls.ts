@@ -1,7 +1,14 @@
 /** Looking around by dragging, walking with the keyboard or by clicking on the floor. */
 import { type PerspectiveCamera, Vector3 } from "three";
 import type { Floor, PlanPoint } from "../../house/schema.ts";
-import { findObstacles, type Obstacle, type Standpoint, walkTowards } from "../../house/walking.ts";
+import {
+  distanceBetween,
+  findObstacles,
+  type Obstacle,
+  type Standpoint,
+  stepTowards,
+  walkTowards,
+} from "../../house/walking.ts";
 
 const METRES_PER_CM = 0.01;
 const EYE_HEIGHT_CM = 160;
@@ -12,6 +19,8 @@ const MAX_PITCH = 1.3;
 /** After a pause of the browser the visitor must not jump through the house. */
 const MAX_FRAME_SECONDS = 0.1;
 const ARRIVED_CM = 3;
+/** Slower progress towards the target means that a wall is in the way. */
+const MIN_PROGRESS_SHARE = 0.01;
 
 type Action = "forward" | "back" | "left" | "right" | "turnLeft" | "turnRight";
 
@@ -99,17 +108,12 @@ export class WalkControls {
   }
 
   #walkToTarget(target: PlanPoint, distance: number): void {
-    const before = this.#position;
-    const remaining = distanceBetween(before, target);
     if (distance === 0) return;
-    const share = Math.min(1, distance / remaining);
-    const next: PlanPoint = [
-      before[0] + (target[0] - before[0]) * share,
-      before[1] + (target[1] - before[1]) * share,
-    ];
-    this.#position = walkTowards(this.#obstacles, before, next);
+    const remaining = distanceBetween(this.#position, target);
+    const next = stepTowards(this.#position, target, distance);
+    this.#position = walkTowards(this.#obstacles, this.#position, next);
     const progress = remaining - distanceBetween(this.#position, target);
-    const isStuck = progress < distance * 0.05;
+    const isStuck = progress < distance * MIN_PROGRESS_SHARE;
     const hasArrived = remaining - progress < ARRIVED_CM;
     if (isStuck || hasArrived) this.#target = undefined;
   }
@@ -197,8 +201,4 @@ export class WalkControls {
     const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
     return this.#isActive && this.#canvas.isConnected && !isTyping && !isShortcut;
   }
-}
-
-function distanceBetween(a: PlanPoint, b: PlanPoint): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
