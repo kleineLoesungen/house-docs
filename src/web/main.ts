@@ -1,0 +1,142 @@
+/** Entry point of the page: load the house, then show one of three views next to the details. */
+import type { Issue } from "../house/check.ts";
+import { type House, roomIdOfDevice } from "../house/house.ts";
+import { fedBy, indexDevices, parseReference, traceToSupply } from "../house/power.ts";
+import { UI } from "../texts/de.ts";
+import { choiceButtons, element } from "./dom.ts";
+import { renderDetails } from "./panels/details.ts";
+import { renderElectrical } from "./panels/electrical.ts";
+import { renderIssues } from "./panels/issues.ts";
+import { createRoomsView } from "./roomsView.ts";
+import type { Highlight } from "./scene/electrical.ts";
+
+type ViewName = keyof typeof UI.views;
+
+const VIEW_NAMES: ViewName[] = ["rooms", "electrical", "issues"];
+
+const app = document.querySelector<HTMLElement>("#app");
+if (!app) throw new Error("Element #app is missing in index.html");
+await start(app);
+
+async function start(host: HTMLElement): Promise<void> {
+  host.replaceChildren(element("p", "message", UI.loading));
+  try {
+    const { house, issues } = await fetchHouse();
+    if (house) showHouse(host, house, issues);
+    else showBrokenFiles(host, issues);
+  } catch (cause) {
+    console.error("Loading the house failed", cause);
+    host.replaceChildren(element("p", "message", UI.loadFailed));
+  }
+}
+
+/** The answer comes from our own server, which has already checked it against the schema. */
+async function fetchHouse(): Promise<{ house?: House; issues: Issue[] }> {
+  const response = await fetch("/api/v1/house");
+  if (!response.ok) throw new Error(`Server answered ${response.status}`);
+  return response.json();
+}
+
+function showBrokenFiles(host: HTMLElement, issues: Issue[]): void {
+  const list = renderIssues(
+    issues,
+    () => false,
+    () => undefined,
+  );
+  host.replaceChildren(element("div", "", element("p", "message", UI.noHouse), list));
+}
+
+function showHouse(host: HTMLElement, house: House, issues: Issue[]): void {
+  document.title = house.name;
+  let selectedId: string | undefined;
+  let activeView: ViewName = "rooms";
+
+  const roomsView = createRoomsView(house, select);
+  const view = element("main", "view");
+  const body = element("div", "body", view);
+  const tabs = choiceButtons(
+    VIEW_NAMES.map((value) => ({ value, label: viewLabel(value, issues) })),
+    showView,
+  );
+  const heading = element("h1", "", house.name);
+  host.replaceChildren(element("header", "top", heading, tabs.node), body);
+  showView("rooms");
+
+  function select(id: string | undefined): void {
+    selectedId = id;
+    roomsView.setHighlights(highlightsFor(house, id));
+    showDetails();
+    // The panel drawing marks the selected module, so it has to be drawn again.
+    if (activeView === "electrical") showView("electrical");
+  }
+
+  function showView(name: ViewName): void {
+    activeView = name;
+    tabs.setActive(name);
+    const isSelectable = (id: string): boolean =>
+      [...house.devices, ...house.panels, ...house.cables].some((item) => item.id === id);
+    const content = {
+      rooms: () => roomsView.node,
+      electrical: () => renderElectrical(house, selectedId, select),
+      issues: () => renderIssues(issues, isSelectable, select),
+    }[name]();
+    const scrollTop = view.scrollTop;
+    view.replaceChildren(content);
+    view.scrollTop = scrollTop;
+  }
+
+  function showDetails(): void {
+    const details =
+      selectedId === undefined
+        ? undefined
+        : renderDetails(house, selectedId, {
+            select,
+            close: () => select(undefined),
+            showInRoom,
+          });
+    body.classList.toggle("has-details", details !== undefined);
+    body.replaceChildren(view, ...(details ? [details] : []));
+  }
+
+  function showInRoom(id: string): void {
+    const roomId = findRoomId(house, id);
+    if (roomId === undefined) return;
+    showView("rooms");
+    roomsView.showRoom(roomId);
+  }
+}
+
+function viewLabel(name: ViewName, issues: Issue[]): string {
+  const label = UI.views[name];
+  return name === "issues" && issues.length > 0 ? `${label} (${issues.length})` : label;
+}
+
+function findRoomId(house: House, id: string): string | undefined {
+  const device = house.devices.find((candidate) => candidate.id === id);
+  if (device) return roomIdOfDevice(house, device);
+  return house.panels.find((panel) => panel.id === id)?.location.room;
+}
+
+/** Marks the selection, its way to the supply, everything it feeds, and the cables between them. */
+function highlightsFor(house: House, id: string | undefined): ReadonlyMap<string, Highlight> {
+  const highlights = new Map<string, Highlight>();
+  if (id === undefined) return highlights;
+
+  const device = house.devices.find((candidate) => candidate.id === id);
+  if (device) {
+    const upstream = traceToSupply(indexDevices(house.devices), device).steps;
+    const related = [...upstream.map((step) => step.device), ...fedBy(house.devices, id)];
+    const relatedIds = new Set(related.map((item) => item.id));
+    for (const { id: relatedId, location } of related) {
+      highlights.set(relatedId, "related");
+      // Devices inside a panel have no marker of their own; the panel stands in for them.
+      if (location && "panel" in location) highlights.set(location.panel, "related");
+    }
+    for (const cable of house.cables) {
+      const ends = [cable.from, cable.to].map((reference) => parseReference(reference).id);
+      if (ends.every((end) => relatedIds.has(end))) highlights.set(cable.id, "related");
+    }
+  }
+  highlights.set(id, "selected");
+  return highlights;
+}

@@ -1,0 +1,14 @@
+room: bathroom
+floor: { type: image, file: textures/tiles.png, width: 60, height: 60 }
+walls:
+  default: { type: image, file: textures/tiles.png, width: 40, height: 40 }
+furniture:
+  - { type: box, name: Badewanne, position: [90, 42], size: [180, 80, 58], color: "#fbfbf9" }
+  - {
+      type: cabinet,
+      name: Waschtisch,
+      position: [367, 190],
+      size: [120, 48, 85],
+      rotation: 90,
+      color: "#c9a77c",
+    }

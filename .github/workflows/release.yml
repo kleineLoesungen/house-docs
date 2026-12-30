@@ -1,0 +1,27 @@
+# Creates a GitHub release with SBOM (CycloneDX) for every version tag.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --output-file house-docs.cdx.json
+      - run: gh release create "$TAG" house-docs.cdx.json --verify-tag --title "$TAG" --notes "Siehe CHANGELOG.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}

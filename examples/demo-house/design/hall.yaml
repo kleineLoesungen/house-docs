@@ -1,0 +1,17 @@
+room: hall
+floor: { type: image, file: textures/tiles.png, width: 60, height: 60 }
+walls:
+  # Waagrechte Streifen beginnen am Boden. Zusammen ergeben sie die Raumhöhe: ein gestrichener Sockel.
+  default:
+    type: stripes
+    direction: horizontal
+    stripes: [{ color: "#7d9288", width: 110 }, { color: "#f3f1ea", width: 140 }]
+furniture:
+  - {
+      type: stairs,
+      name: Treppe,
+      position: [130, 168],
+      size: [85, 220, 250],
+      rotation: 270,
+      color: "#a98a67",
+    }

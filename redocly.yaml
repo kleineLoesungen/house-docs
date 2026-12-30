@@ -1,0 +1,7 @@
+telemetry: off
+extends: [recommended]
+rules:
+  # The app is meant to run locally, so localhost is the correct server.
+  no-server-example.com: off
+  # The health endpoint has no failing answer.
+  operation-4xx-response: off

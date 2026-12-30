@@ -1,0 +1,130 @@
+# route nur eintragen, wenn der Verlauf bekannt (known) oder begründet vermutet (assumed) ist.
+# points = [x, y, Höhe über dem Fußboden] in Grundriss-Koordinaten.
+cables:
+  - id: K-EG-01
+    from: F-01
+    to: S-EG-01
+    type: NYM-J 3x1,5
+    photos: [photos/example-open-wall.png]
+    route:
+      floor: ground
+      certainty: known
+      points:
+        [
+          [904, 768, 150],
+          [904, 768, 230],
+          [566, 768, 230],
+          [566, 576, 230],
+          [566, 576, 30],
+          [560, 576, 30],
+        ]
+  - id: K-EG-02
+    from: S-EG-01
+    to: S-EG-02
+    type: NYM-J 3x1,5
+    route:
+      floor: ground
+      certainty: known
+      points: [[566, 576, 30], [566, 768, 30], [500, 768, 30], [500, 764, 30]]
+  - id: K-EG-03
+    from: F-01
+    to: S-EG-03
+    type: NYM-J 3x1,5
+    route:
+      floor: ground
+      certainty: assumed
+      points:
+        [
+          [904, 768, 150],
+          [904, 768, 235],
+          [32, 768, 235],
+          [32, 32, 235],
+          [96, 32, 235],
+          [96, 32, 30],
+        ]
+  - id: K-EG-04
+    from: F-02
+    to: S-EG-04
+    type: NYM-J 3x1,5
+    route:
+      floor: ground
+      certainty: known
+      points:
+        [
+          [904, 768, 150],
+          [904, 768, 230],
+          [968, 768, 230],
+          [968, 32, 230],
+          [642, 32, 230],
+          [642, 32, 115],
+        ]
+  - id: K-EG-05
+    from: S-EG-04
+    to: S-EG-05
+    type: NYM-J 3x1,5
+    route:
+      floor: ground
+      certainty: known
+      points: [[642, 32, 115], [642, 32, 108], [892, 32, 108], [892, 32, 115]]
+  - id: K-EG-06
+    from: F-03
+    to: G-EG-01
+    type: NYM-J 5x2,5
+    route:
+      floor: ground
+      certainty: known
+      points: [[904, 768, 150], [904, 768, 225], [968, 768, 225], [968, 176, 225], [968, 176, 40]]
+  - id: K-EG-07
+    from: ACT-01/1
+    to: L-EG-01
+    type: NYM-J 3x1,5
+    route:
+      floor: ground
+      certainty: assumed
+      points: [[904, 768, 150], [904, 768, 255], [904, 576, 255], [298, 576, 255]]
+  - { id: K-EG-08, from: ACT-01/2, to: L-EG-02, type: "NYM-J 3x1,5" }
+  - { id: K-EG-09, from: ACT-01/3, to: L-EG-03, type: "NYM-J 3x1,5" }
+  - { id: K-EG-10, from: ACT-01/4, to: L-EG-04, type: "NYM-J 3x1,5" }
+  - { id: K-EG-11, from: ACT-02/1, to: R-EG-01, type: "NYM-J 4x1,5" }
+  - { id: K-EG-12, from: ACT-02/2, to: R-EG-02, type: "NYM-J 4x1,5" }
+  - id: K-EG-13
+    from: F-06
+    to: S-EG-06
+    type: NYM-J 3x2,5
+    route:
+      floor: ground
+      certainty: known
+      points: [[904, 768, 150], [904, 768, 220], [566, 768, 220], [566, 714, 220], [566, 714, 110]]
+  - id: K-OG-01
+    from: F-08
+    to: FI-OG
+    type: NYM-J 5x6
+    note: Steigleitung vom Hauswirtschaftsraum nach oben
+    route:
+      floor: ground
+      certainty: known
+      points: [[904, 768, 150], [904, 768, 270], [968, 768, 270], [968, 408, 270], [968, 408, 440]]
+  - id: K-OG-02
+    from: F-OG-01
+    to: S-OG-01
+    type: NYM-J 3x1,5
+    route:
+      floor: upper
+      certainty: assumed
+      points:
+        [
+          [968, 408, 160],
+          [968, 408, 235],
+          [566, 408, 235],
+          [566, 466, 235],
+          [32, 466, 235],
+          [32, 370, 235],
+          [32, 370, 60],
+        ]
+  - { id: K-OG-03, from: S-OG-01, to: S-OG-02, type: "NYM-J 3x1,5" }
+  - { id: K-OG-04, from: F-OG-01, to: S-OG-03, type: "NYM-J 3x1,5" }
+  - { id: K-OG-05, from: F-OG-02, to: S-OG-04, type: "NYM-J 3x1,5" }
+  - { id: K-OG-06, from: ACT-OG-01/1, to: L-OG-01, type: "NYM-J 3x1,5" }
+  - { id: K-OG-07, from: ACT-OG-01/2, to: L-OG-02, type: "NYM-J 3x1,5" }
+  - { id: K-OG-08, from: ACT-OG-01/3, to: L-OG-03, type: "NYM-J 3x1,5" }
+  # Absichtlich ohne Leitung: L-OG-04 und R-OG-01. So sieht man, wie die Prüfung Lücken meldet.

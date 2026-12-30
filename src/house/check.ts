@@ -1,0 +1,269 @@
+/** Looks for contradictions and gaps in the documentation. Knows nothing about files or UI texts. */
+import {
+  findWall,
+  fromFirstCorner,
+  isInside,
+  resolveOpening,
+  signedDoubleArea,
+} from "./geometry.ts";
+import { findRoom, type House } from "./house.ts";
+import { findCircuit, indexDevices, parseReference, traceToSupply } from "./power.ts";
+import type { Cable, Device, DeviceType, Finish, Floor, WallLocation } from "./schema.ts";
+
+export type IssueCode =
+  | "invalid_file"
+  | "missing_file"
+  | "duplicate_id"
+  | "unknown_reference"
+  | "unknown_room"
+  | "unknown_wall"
+  | "unknown_channel"
+  | "missing_channel"
+  | "missing_asset"
+  | "corners_not_clockwise"
+  | "outside_wall"
+  | "outside_room"
+  | "opening_without_far_side"
+  | "duplicate_design"
+  | "chain_open"
+  | "chain_loop"
+  | "no_overcurrent_protection"
+  | "no_location"
+  | "cable_contradicts_chain"
+  | "no_cable";
+
+export interface Issue {
+  /** Errors are contradictions, warnings are gaps that may be filled later. */
+  severity: "error" | "warning";
+  code: IssueCode;
+  /** Id or file the issue is about. */
+  subject: string;
+  /** The offending value, if there is one. */
+  detail?: string;
+}
+
+/** Upstream parts of the installation, which sit before any circuit breaker. */
+const BEFORE_PROTECTION: ReadonlySet<DeviceType> = new Set([
+  "supply",
+  "meter",
+  "main_switch",
+  "surge_protection",
+  "rcd",
+  "breaker",
+  "rcbo",
+  "fuse",
+]);
+/** May run on battery, radio or bus power and therefore need no `power_from`. */
+const POWER_OPTIONAL: ReadonlySet<DeviceType> = new Set(["supply", "switch", "sensor", "other"]);
+
+/** Cables starting here carry signals, so they do not have to follow the power chain. */
+const SIGNAL_SOURCES: ReadonlySet<DeviceType> = new Set([
+  "switch",
+  "sensor",
+  "controller",
+  "gateway",
+]);
+
+/**
+ * Runs all rules.
+ * @param assets paths of existing files below `assets/`
+ */
+export function checkHouse(house: House, assets: ReadonlySet<string>): Issue[] {
+  return [
+    ...checkDuplicateIds(house),
+    ...house.floors.flatMap(checkFloor),
+    ...checkLocations(house),
+    ...checkPower(house),
+    ...checkCables(house),
+    ...checkDesigns(house),
+    ...checkAssets(house, assets),
+  ];
+}
+
+function error(code: IssueCode, subject: string, detail?: string): Issue {
+  return { severity: "error", code, subject, detail };
+}
+
+function warning(code: IssueCode, subject: string, detail?: string): Issue {
+  return { severity: "warning", code, subject, detail };
+}
+
+function checkDuplicateIds(house: House): Issue[] {
+  const ids = [
+    ...house.floors.flatMap((floor) => [floor.id, ...floor.rooms.map((room) => room.id)]),
+    ...house.floors.flatMap((floor) => floor.openings.map((opening) => opening.id)),
+    ...[...house.panels, ...house.devices, ...house.cables].map((item) => item.id),
+  ];
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  return [...new Set(duplicates)].map((id) => error("duplicate_id", id));
+}
+
+function checkFloor(floor: Floor): Issue[] {
+  const outlines = [{ id: floor.id, corners: floor.outline }, ...floor.rooms];
+  const wrongOrder = outlines
+    .filter(({ corners }) => signedDoubleArea(corners) <= 0)
+    .map(({ id }) => error("corners_not_clockwise", id));
+
+  const openings = floor.openings.flatMap((opening) => {
+    const room = floor.rooms.find((candidate) => candidate.id === opening.room);
+    if (!room) return [error("unknown_room", opening.id, opening.room)];
+    const wall = findWall(room, opening.wall);
+    if (!wall) return [error("unknown_wall", opening.id, opening.wall)];
+    const isTooWide = opening.offset + opening.width > wall.length;
+    const isTooHigh = opening.sill + opening.height > floor.height;
+    if (isTooWide || isTooHigh) return [error("outside_wall", opening.id)];
+    if (!resolveOpening(floor, opening)) return [error("opening_without_far_side", opening.id)];
+    return [];
+  });
+  return [...wrongOrder, ...openings];
+}
+
+function checkLocations(house: House): Issue[] {
+  const panels = house.panels.flatMap((panel) =>
+    checkWallLocation(house, panel.id, panel.location),
+  );
+  return [...panels, ...house.devices.flatMap((device) => checkDeviceLocation(house, device))];
+}
+
+function checkDeviceLocation(house: House, { id, type, location }: Device): Issue[] {
+  if (!location) return type === "supply" ? [] : [warning("no_location", id)];
+  if ("panel" in location) return [];
+  if ("wall" in location) return checkWallLocation(house, id, location);
+
+  const found = findRoom(house, location.room);
+  if (!found) return [error("unknown_room", id, location.room)];
+  const position = "ceiling" in location ? location.ceiling : location.floor;
+  const isInRoom = isInside(fromFirstCorner(found.room, position), found.room.corners);
+  return isInRoom ? [] : [error("outside_room", id, location.room)];
+}
+
+function checkWallLocation(house: House, id: string, location: WallLocation): Issue[] {
+  const found = findRoom(house, location.room);
+  if (!found) return [error("unknown_room", id, location.room)];
+  const wall = findWall(found.room, location.wall);
+  if (!wall) return [error("unknown_wall", id, location.wall)];
+  const isOutside = location.offset > wall.length || location.height > found.floor.height;
+  return isOutside ? [error("outside_wall", id)] : [];
+}
+
+function checkPower(house: House): Issue[] {
+  const devices = indexDevices(house.devices);
+  return house.devices.flatMap((device) => {
+    const references = [device.power_from, ...device.controlled_by].filter(
+      (reference) => reference !== undefined,
+    );
+    const referenceIssues = references.flatMap((reference) =>
+      checkReference(devices, device.id, reference),
+    );
+    return [
+      ...referenceIssues,
+      ...checkChannelGiven(devices, device),
+      ...checkChain(devices, device),
+    ];
+  });
+}
+
+function checkReference(devices: Map<string, Device>, subject: string, reference: string): Issue[] {
+  const { id, channel } = parseReference(reference);
+  const target = devices.get(id);
+  if (!target) return [error("unknown_reference", subject, reference)];
+  const isChannelMissing = channel !== undefined && channel > (target.channels ?? 0);
+  return isChannelMissing ? [error("unknown_channel", subject, reference)] : [];
+}
+
+/** "Fed by the actuator" is ambiguous when the actuator has several channels. */
+function checkChannelGiven(devices: Map<string, Device>, device: Device): Issue[] {
+  if (!device.power_from) return [];
+  const { id, channel } = parseReference(device.power_from);
+  const hasChannels = devices.get(id)?.channels !== undefined;
+  const isAmbiguous = hasChannels && channel === undefined;
+  return isAmbiguous ? [error("missing_channel", device.id, device.power_from)] : [];
+}
+
+function checkChain(devices: Map<string, Device>, device: Device): Issue[] {
+  const { steps, end } = traceToSupply(devices, device);
+  if (end === "loop") return [error("chain_loop", device.id)];
+  if (end === "unknown_reference") return [];
+
+  const isAllowedWithoutPower = !device.power_from && POWER_OPTIONAL.has(device.type);
+  if (isAllowedWithoutPower) return [];
+  if (end === "open") return [warning("chain_open", device.id, steps.at(-1)?.device.id)];
+
+  const isProtected = findCircuit(devices, device) !== undefined;
+  const needsProtection = !BEFORE_PROTECTION.has(device.type);
+  return needsProtection && !isProtected ? [error("no_overcurrent_protection", device.id)] : [];
+}
+
+function checkCables(house: House): Issue[] {
+  const devices = indexDevices(house.devices);
+  const cableIssues = house.cables.flatMap((cable) => checkCable(house, devices, cable));
+  const powerCables = house.cables.filter((cable) => !isSignalCable(devices, cable));
+  const connected = new Set(powerCables.map((cable) => parseReference(cable.to).id));
+  const withoutCable = house.devices
+    .filter((device) => needsCable(device) && !connected.has(device.id))
+    .map((device) => warning("no_cable", device.id, device.power_from));
+  return [...cableIssues, ...withoutCable];
+}
+
+/** Wiring inside a panel is not documented as a cable. */
+function needsCable(device: Device): boolean {
+  const isInsidePanel = device.location !== undefined && "panel" in device.location;
+  return device.power_from !== undefined && !isInsidePanel;
+}
+
+function checkCable(house: House, devices: Map<string, Device>, cable: Cable): Issue[] {
+  const references = [cable.from, cable.to].flatMap((reference) =>
+    checkReference(devices, cable.id, reference),
+  );
+  if (references.length > 0) return references;
+
+  const isUnknownFloor =
+    cable.route !== undefined && !house.floors.some((floor) => floor.id === cable.route?.floor);
+  if (isUnknownFloor) return [error("unknown_reference", cable.id, cable.route?.floor)];
+
+  if (isSignalCable(devices, cable)) return [];
+  const target = devices.get(parseReference(cable.to).id);
+  const isContradiction = target?.power_from !== cable.from;
+  return isContradiction ? [error("cable_contradicts_chain", cable.id, target?.power_from)] : [];
+}
+
+function isSignalCable(devices: Map<string, Device>, cable: Cable): boolean {
+  const source = devices.get(parseReference(cable.from).id);
+  return source !== undefined && SIGNAL_SOURCES.has(source.type);
+}
+
+function checkDesigns(house: House): Issue[] {
+  const roomIds = house.designs.map((design) => design.room);
+  return house.designs.flatMap((design, index) => {
+    const found = findRoom(house, design.room);
+    if (!found) return [error("unknown_room", "design", design.room)];
+    const { room } = found;
+    const isRepeated = roomIds.indexOf(design.room) !== index;
+    const repeated = isRepeated ? [error("duplicate_design", design.room)] : [];
+    const walls = Object.keys(design.walls)
+      .filter((letter) => letter !== "default" && !findWall(room, letter))
+      .map((letter) => error("unknown_wall", design.room, letter));
+    const furniture = design.furniture
+      .filter((piece) => !isInside(fromFirstCorner(room, piece.position), room.corners))
+      .map((piece) => warning("outside_room", piece.name ?? piece.type, design.room));
+    return [...repeated, ...walls, ...furniture];
+  });
+}
+
+function checkAssets(house: House, assets: ReadonlySet<string>): Issue[] {
+  const photos = [...house.panels, ...house.devices, ...house.cables].flatMap((item) =>
+    item.photos.map((file) => ({ subject: item.id, file })),
+  );
+  const textures = house.designs.flatMap((design) =>
+    [design.floor, ...Object.values(design.walls)]
+      .flatMap(imageOf)
+      .map((file) => ({ subject: design.room, file })),
+  );
+  return [...photos, ...textures]
+    .filter(({ file }) => !assets.has(file))
+    .map(({ subject, file }) => error("missing_asset", subject, file));
+}
+
+function imageOf(finish: Finish | undefined): string[] {
+  return finish?.type === "image" ? [finish.file] : [];
+}

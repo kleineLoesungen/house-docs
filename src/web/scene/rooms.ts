@@ -1,0 +1,191 @@
+/**
+ * Walls, floors, windows and doors of one storey.
+ *
+ * Wall surfaces are visible only from inside their room. Seen from outside, the near walls
+ * therefore disappear and the view opens like a doll's house.
+ */
+import {
+  BackSide,
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  FrontSide,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  Path,
+  Shape,
+  ShapeGeometry,
+} from "three";
+import {
+  cutHoles,
+  holesInWall,
+  type Rect,
+  type ResolvedOpening,
+  resolveOpening,
+  type Wall,
+  wallsOf,
+} from "../../house/geometry.ts";
+import type { Finish, Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
+import { finishMaterial } from "./materials.ts";
+
+const DEFAULT_WALL: Finish = { type: "paint", color: "#f2f1ec" };
+const DEFAULT_FLOOR: Finish = { type: "paint", color: "#c8c2b6" };
+const WALL_CUT_COLOR = "#66757a";
+const REVEAL_COLOR = "#dcdcd6";
+const GLASS_COLOR = "#a9d3e6";
+
+export interface StoreyModel {
+  group: Group;
+  /** Used to find out whether a clicked device is hidden behind a wall. */
+  walls: Mesh[];
+}
+
+export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => void): StoreyModel {
+  const group = new Group();
+  const walls: Mesh[] = [];
+  const openings = floor.openings
+    .map((opening) => resolveOpening(floor, opening))
+    .filter((opening) => opening !== undefined);
+
+  for (const room of floor.rooms) {
+    const design = designs.find((candidate) => candidate.room === room.id);
+    group.add(buildFloorSurface(room, design?.floor ?? DEFAULT_FLOOR, onLoad));
+    for (const wall of wallsOf(room.corners)) {
+      const finish = design?.walls[wall.letter] ?? design?.walls.default ?? DEFAULT_WALL;
+      const parts = cutHoles(
+        wall.length,
+        floor.height,
+        holesInWall(openings, room.id, wall.letter),
+      );
+      const material = finishMaterial(finish, FrontSide, onLoad);
+      walls.push(new Mesh(wallGeometry(wall, parts), material));
+    }
+  }
+  group.add(...walls, buildWallCut(floor), ...openings.map(buildOpening));
+  return { group, walls };
+}
+
+function buildFloorSurface(room: Room, finish: Finish, onLoad: () => void): Mesh {
+  const surface = new Mesh(
+    new ShapeGeometry(shapeOf(room.corners)),
+    finishMaterial(finish, BackSide, onLoad),
+  );
+  // Turns plan coordinates (x, y) into the horizontal plane (x, z).
+  surface.rotation.x = Math.PI / 2;
+  return surface;
+}
+
+/** The wall thickness, seen from above: house outline minus rooms. */
+function buildWallCut(floor: Floor): Mesh {
+  const shape = shapeOf(floor.outline);
+  shape.holes.push(...floor.rooms.map((room) => new Path(shapeOf(room.corners).getPoints())));
+  const material = new MeshLambertMaterial({ color: WALL_CUT_COLOR, side: BackSide });
+  const cut = new Mesh(new ShapeGeometry(shape), material);
+  cut.rotation.x = Math.PI / 2;
+  cut.position.y = floor.height;
+  return cut;
+}
+
+function shapeOf(corners: PlanPoint[]): Shape {
+  const shape = new Shape();
+  corners.forEach(([x, y], index) => {
+    if (index === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  });
+  shape.closePath();
+  return shape;
+}
+
+/** One quad per part. Texture coordinates start at the lower left corner of the wall. */
+function wallGeometry(wall: Wall, parts: Rect[]): BufferGeometry {
+  const quads = parts.map((part): Quad => {
+    const right = part.x + part.width;
+    const top = part.y + part.height;
+    return [
+      [part.x, part.y],
+      [right, part.y],
+      [right, top],
+      [part.x, top],
+    ];
+  });
+  const at = ([along, height]: PlanPoint): Point3 => [
+    wall.start[0] + wall.direction[0] * along,
+    height,
+    wall.start[1] + wall.direction[1] * along,
+  ];
+  return quadGeometry(
+    quads.map((quad) => quad.map(at) as Quad3),
+    quads.flat(),
+  );
+}
+
+/** Lining of an opening through the thickness of the wall, plus the glass of a window. */
+function buildOpening({ opening, near, far }: ResolvedOpening): Group {
+  const bottom = opening.sill;
+  const top = opening.sill + opening.height;
+  const [nearStart, nearEnd] = near;
+  const [farStart, farEnd] = far;
+  const at = ([x, z]: PlanPoint, y: number): Point3 => [x, y, z];
+  const horizontal = (y: number): Quad3 => [
+    at(nearStart, y),
+    at(nearEnd, y),
+    at(farEnd, y),
+    at(farStart, y),
+  ];
+  const upright = (a: PlanPoint, b: PlanPoint): Quad3 => [
+    at(a, bottom),
+    at(b, bottom),
+    at(b, top),
+    at(a, top),
+  ];
+
+  const lining = [
+    horizontal(bottom),
+    horizontal(top),
+    upright(nearStart, farStart),
+    upright(nearEnd, farEnd),
+  ];
+  const group = new Group();
+  group.add(
+    new Mesh(
+      quadGeometry(lining),
+      new MeshLambertMaterial({ color: REVEAL_COLOR, side: DoubleSide }),
+    ),
+  );
+  if (opening.type === "window") {
+    const glass = upright(middleOf(nearStart, farStart), middleOf(nearEnd, farEnd));
+    const material = new MeshLambertMaterial({
+      color: GLASS_COLOR,
+      transparent: true,
+      opacity: 0.45,
+      side: DoubleSide,
+    });
+    group.add(new Mesh(quadGeometry([glass]), material));
+  }
+  return group;
+}
+
+function middleOf(a: PlanPoint, b: PlanPoint): PlanPoint {
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+}
+
+type Point3 = [number, number, number];
+type Quad = [PlanPoint, PlanPoint, PlanPoint, PlanPoint];
+type Quad3 = [Point3, Point3, Point3, Point3];
+
+/** Builds two triangles per quad from its corners 0-1-2 and 0-2-3. */
+function quadGeometry(quads: Quad3[], textureCoordinates: PlanPoint[] = []): BufferGeometry {
+  const geometry = new BufferGeometry();
+  const indices = quads.flatMap((_quad, index) => {
+    const first = index * 4;
+    return [first, first + 1, first + 2, first, first + 2, first + 3];
+  });
+  geometry.setAttribute("position", new Float32BufferAttribute(quads.flat(2), 3));
+  if (textureCoordinates.length > 0) {
+    geometry.setAttribute("uv", new Float32BufferAttribute(textureCoordinates.flat(), 2));
+  }
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}

@@ -1,0 +1,14 @@
+# Changelog
+
+Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Versionen nach [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Räume in 3D aus Grundrissmaßen, mit Türen, Fenstern, Möbeln, Farben, Streifen und Bildtapeten.
+- Stromkette von jeder Steckdose, Leuchte und jedem Rollladen bis zum Hausanschluss.
+- Ansicht der Verteiler mit Stromkreisen.
+- Leitungsverlauf in der Wand, getrennt nach bekannt und vermutet, mit Fotos.
+- Prüfung der Dateien auf Fehler und Lücken, in der App und mit `npm run check`.
+- Musterhaus als Vorlage.
