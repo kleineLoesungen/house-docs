@@ -214,6 +214,19 @@ input[type="search"] {
 .facts dd {
   overflow-wrap: anywhere;
 }
+.entry .id {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.stack {
+  display: grid;
+  gap: 8px;
+}
+.controls,
+.controls > *,
+.list {
+  grid-template-columns: minmax(0, 1fr);
+}
 .entry {
   display: grid;
   gap: 1px;

@@ -50,6 +50,15 @@ export function findCircuit(devices: Map<string, Device>, device: Device): Devic
   return upstream.find((step) => OVERCURRENT_PROTECTION.has(step.device.type))?.device;
 }
 
+/** The panel a device is connected to: the nearest one towards the supply. */
+export function findFeedingPanel(devices: Map<string, Device>, device: Device): string | undefined {
+  const upstream = traceToSupply(devices, device).steps.slice(1);
+  for (const { device: source } of upstream) {
+    if (source.location && "panel" in source.location) return source.location.panel;
+  }
+  return undefined;
+}
+
 /** Devices fed directly by the given device. */
 export function fedDirectlyBy(devices: Iterable<Device>, id: string): Device[] {
   return [...devices].filter(

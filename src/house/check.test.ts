@@ -118,3 +118,72 @@ test("the sides of a low wall must exist, be connected and stay below the ceilin
     assert.deepEqual(codes(withPartition(lowWalls)), ["invalid_low_wall"]);
   }
 });
+
+/** The valid house with a room panel: actuator > terminal > lamp. */
+function withRoomPanel(cables = [testCable("room-panel", "lamp")]): House {
+  const house = testHouse();
+  const [panel] = house.panels;
+  assert(panel);
+  const terminal = testDevice({
+    id: "terminal",
+    type: "terminal",
+    power_from: "actuator/2",
+    location: { panel: "room-panel", modules: 1 },
+  });
+  const devices = house.devices.map((device) =>
+    device.id === "lamp" ? { ...device, power_from: "terminal" } : device,
+  );
+  return {
+    ...house,
+    panels: [panel, { ...panel, id: "room-panel" }],
+    devices: [...devices, terminal],
+    cables: [testCable("panel", "room-panel"), ...cables],
+  };
+}
+
+test("cables may run from panel to panel and from a panel to its devices", () => {
+  assert.deepEqual(codes(withRoomPanel()), []);
+});
+
+test("a cable from a panel that does not feed the device is a contradiction", () => {
+  assert.deepEqual(codes(withRoomPanel([testCable("panel", "lamp")])), ["cable_contradicts_chain"]);
+});
+
+test("the cores for a lamp may pass through a socket of the same room panel", () => {
+  const house = withRoomPanel([testCable("room-panel", "socket"), testCable("socket", "lamp")]);
+  const socket = testDevice({ id: "socket", type: "socket", power_from: "terminal" });
+  assert.deepEqual(codes({ ...house, devices: [...house.devices, socket] }), []);
+});
+
+test("a terminal without power is allowed, a consumer behind it is a gap", () => {
+  const house = withRoomPanel();
+  const devices = house.devices.map((device) =>
+    device.id === "terminal" ? { ...device, power_from: undefined } : device,
+  );
+  const issues = checkHouse({ ...house, devices, cables: [] }, new Set());
+  const open = issues.filter((issue) => issue.code === "chain_open");
+  assert.deepEqual(
+    open.map((issue) => issue.subject),
+    ["lamp"],
+  );
+});
+
+test("a missing height is a gap", () => {
+  const location = { room: "left", wall: "A", offset: 50 };
+  assert.deepEqual(codes(withSocket({ location })), ["no_height"]);
+});
+
+test("sockets in one frame need no cable between them", () => {
+  const besideFirst = (offset: number): House => {
+    const house = withSocket({});
+    const second = testDevice({
+      id: "second",
+      type: "socket",
+      power_from: "socket",
+      location: { room: "left", wall: "A", offset, height: 30 },
+    });
+    return { ...house, devices: [...house.devices, second] };
+  };
+  assert.deepEqual(codes(besideFirst(57)), []);
+  assert.deepEqual(codes(besideFirst(90)), ["no_cable"]);
+});

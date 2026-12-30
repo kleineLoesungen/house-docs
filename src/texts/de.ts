@@ -16,6 +16,7 @@ export const DEVICE_TYPE_NAMES: Record<DeviceType, string> = {
   gateway: "Gateway",
   actuator: "Aktor",
   junction_box: "Abzweigdose",
+  terminal: "Klemme",
   socket: "Steckdose",
   switch: "Schalter",
   light: "Licht",
@@ -47,6 +48,7 @@ const ISSUE_TEXTS: Record<IssueCode, (detail: string) => string> = {
   chain_open: (detail) => `Die Stromkette endet bei „${detail}“ statt am Hausanschluss.`,
   chain_loop: () => "Die Stromkette läuft im Kreis.",
   no_overcurrent_protection: () => "In der Stromkette fehlt eine Sicherung.",
+  no_height: () => "Die Höhe ist noch nicht gemessen.",
   no_location: () => "Die Lage ist noch nicht eingetragen.",
   cable_contradicts_chain: (detail) =>
     `Leitung passt nicht zur Stromkette (power_from: ${detail || "nicht angegeben"}).`,
@@ -102,8 +104,9 @@ export const UI = {
     cables: "Leitungen",
     photos: "Fotos",
     channel: (channel: number) => `Kanal ${channel}`,
-    onWall: (wall: string, offset: number, height: number) =>
-      `Wand ${wall}, ${offset} cm von links, ${height} cm hoch`,
+    onWall: (wall: string, offset: number, height: number | undefined) =>
+      `Wand ${wall}, ${offset} cm von links, ${height === undefined ? "Höhe unbekannt" : `${height} cm hoch`}`,
+    assumed: "geschätzt",
     onCeiling: "Decke",
     onFloor: "Boden",
     chainOpen: "Kette endet hier, der Rest ist nicht dokumentiert.",
@@ -118,8 +121,10 @@ export const UI = {
   safety: "Ersetzt keine Messung: vor Bohren oder Arbeiten an der Anlage immer prüfen.",
   panelsHeading: "Verteiler",
   circuitsHeading: "Stromkreise",
+  terminalsHeading: "Klemmen",
   rail: (rail: number) => `Reihe ${rail}`,
   notPlaced: "Ohne Einbauplatz",
+  withoutPower: "ohne Strom",
   circuitEmpty: "Keine Verbraucher eingetragen.",
   deviceCount: (count: number) => (count === 1 ? "1 Verbraucher" : `${count} Verbraucher`),
   issuesNone: "Keine Fehler und keine Lücken gefunden.",

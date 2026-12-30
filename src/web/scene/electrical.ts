@@ -43,6 +43,16 @@ const MARKER_COLORS: Partial<Record<DeviceType, string>> = {
 };
 const OTHER_MARKER_COLOR = "#5b6a70";
 
+/** Where things are drawn while their real height is unknown. The details then say so. */
+const TYPICAL_HEIGHTS_CM: Partial<Record<DeviceType, number>> = {
+  socket: 30,
+  switch: 105,
+  light: 200,
+  shutter: 220,
+};
+const OTHER_TYPICAL_HEIGHT_CM = 30;
+const TYPICAL_PANEL_HEIGHT_CM = 120;
+
 /** Devices without a location in this room, for example inside a panel, have no marker. */
 export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Marker | undefined {
   const { location } = device;
@@ -53,7 +63,7 @@ export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Mar
   });
   const group = new Group();
   if ("wall" in location) {
-    if (!placeOnWall(group, room, location)) return undefined;
+    if (!placeOnWall(group, room, location, typicalHeightOf(device.type))) return undefined;
     const width = device.type === "shutter" ? 40 : 12;
     const plate = new Mesh(new BoxGeometry(width, 12, 3), material);
     plate.position.z = 1.5;
@@ -67,18 +77,25 @@ export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Mar
   return createMarker(device.id, group, material);
 }
 
+function typicalHeightOf(type: DeviceType): number {
+  return TYPICAL_HEIGHTS_CM[type] ?? OTHER_TYPICAL_HEIGHT_CM;
+}
+
 export function buildPanelMarker(
   id: string,
   location: WallLocation,
   room: Room,
+  isRoomPanel: boolean,
 ): Marker | undefined {
   const group = new Group();
-  if (!placeOnWall(group, room, location)) return undefined;
+  if (!placeOnWall(group, room, location, TYPICAL_PANEL_HEIGHT_CM)) return undefined;
   const material = new MeshLambertMaterial({ color: OTHER_MARKER_COLOR });
-  const cabinet = new Mesh(new BoxGeometry(55, 80, 12), material);
-  cabinet.position.z = 6;
+  // Room panels are small and sit flush in the wall, only their cover is visible.
+  const [width, height, depth] = isRoomPanel ? [28, 28, 2] : [55, 80, 12];
+  const cabinet = new Mesh(new BoxGeometry(width, height, depth), material);
+  cabinet.position.z = depth / 2;
   group.add(cabinet);
-  return createMarker(id, group, material, 40);
+  return createMarker(id, group, material, width * 0.7);
 }
 
 /** Known paths are solid, assumed ones dashed. Both shine through walls. */
@@ -117,11 +134,16 @@ export function buildCableMarker(cable: Cable): Marker | undefined {
 }
 
 /** Local z then points into the room and local y upwards. */
-function placeOnWall(group: Group, room: Room, location: WallLocation): boolean {
+function placeOnWall(
+  group: Group,
+  room: Room,
+  location: WallLocation,
+  typicalHeight: number,
+): boolean {
   const wall = findWall(room, location.wall);
   if (!wall) return false;
   const [x, y] = pointOnWall(wall, location.offset);
-  group.position.set(x, location.height, y);
+  group.position.set(x, location.height ?? typicalHeight, y);
   group.rotation.y = Math.atan2(wall.inward[0], wall.inward[1]);
   return true;
 }

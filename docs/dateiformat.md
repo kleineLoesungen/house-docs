@@ -120,7 +120,9 @@ location: { room: kitchen, ceiling: [196, 150] }
 location: { room: kitchen, floor: [100, 80] }
 ```
 
-Typen: `supply` Hausanschluss · `meter` Zähler · `main_switch` Hauptschalter · `surge_protection` Überspannungsschutz · `rcd` FI · `breaker` Sicherung · `rcbo` FI/LS · `fuse` Schmelzsicherung · `power_supply` Netzteil · `controller` Steuerung · `gateway` Gateway · `actuator` Aktor · `junction_box` Abzweigdose · `socket` Steckdose · `switch` Schalter/Taster · `light` Licht · `shutter` Rollladen · `sensor` Sensor · `appliance` Gerät · `other` Sonstiges
+`height` darf fehlen, solange niemand gemessen hat. Die App zeichnet das Gerät dann in üblicher Höhe und meldet eine Lücke. Mit `certainty: assumed` erscheint eine Lage als „geschätzt“, etwa wenn sie nur aus einem Plan abgelesen ist.
+
+Typen: `supply` Hausanschluss · `meter` Zähler · `main_switch` Hauptschalter · `surge_protection` Überspannungsschutz · `rcd` FI · `breaker` Sicherung · `rcbo` FI/LS · `fuse` Schmelzsicherung · `power_supply` Netzteil · `controller` Steuerung · `gateway` Gateway · `actuator` Aktor · `junction_box` Abzweigdose · `terminal` Klemme · `socket` Steckdose · `switch` Schalter/Taster · `light` Licht · `shutter` Rollladen · `sensor` Sensor · `appliance` Gerät · `other` Sonstiges
 
 ### Verteiler
 
@@ -136,6 +138,22 @@ panels:
 ```
 
 `rail` ist die Reihe, `slot` der Platz in der Reihe, `modules` die Breite in Teilungseinheiten.
+
+### Raumverteiler
+
+Eine Unterverteilung mit Klemmen ist ebenfalls ein Verteiler. Jede angeschlossene Ader bekommt eine Klemme, deren `power_from` auf Sicherung, Aktorkanal oder eine Klemme in einem anderen Verteiler zeigt. Geräte im Raum zeigen auf ihre Klemme.
+
+```yaml
+panels:
+  - id: UV-BAD
+    name: Raumverteiler Bad
+    location: { room: bathroom, wall: C, offset: 60 }
+    devices:
+      - { id: KL-BAD-1, type: terminal, name: Ader 1, power_from: ACT-01/3 }
+      - { id: KL-BAD-2, type: terminal, name: Ader 2, note: nicht angeschlossen } # ohne power_from = ohne Strom
+```
+
+Die beiden Richtungen eines Rollladens teilen sich einen Aktorkanal und eine Klemme.
 
 ### Leitungen
 
@@ -153,6 +171,8 @@ cables:
 ```
 
 In der einzeiligen Schreibweise mit `{ … }` muss Text mit Komma in Anführungszeichen stehen: `type: "NYM-J 3x1,5"`.
+
+`from` und `to` dürfen auch Verteiler sein. Eine Zuleitung mit zehn Adern ist so ein einziger Eintrag: `from: HV`, `to: UV-BAD`. Zu den Geräten führt je Abgang eine Leitung, `from: UV-BAD`. Führt sie weiter, beginnt die nächste beim vorigen Gerät. Steckdosen im selben Rahmen (gleiche Höhe, höchstens 8 cm Abstand) brauchen keine eigene Leitung.
 
 `from` und `to` müssen zu `power_from` passen. Ausgenommen sind Signalleitungen, die bei Schalter, Sensor, Steuerung oder Gateway beginnen.
 

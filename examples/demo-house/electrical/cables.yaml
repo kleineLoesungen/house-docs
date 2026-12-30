@@ -123,8 +123,10 @@ cables:
         ]
   - { id: K-OG-03, from: S-OG-01, to: S-OG-02, type: "NYM-J 3x1,5" }
   - { id: K-OG-04, from: F-OG-01, to: S-OG-03, type: "NYM-J 3x1,5" }
-  - { id: K-OG-05, from: F-OG-02, to: S-OG-04, type: "NYM-J 3x1,5" }
+  # Zuleitung mit mehreren Adern von Verteiler zu Verteiler, danach je Abgang eine Leitung.
+  - { id: K-OG-05, from: UV-OG, to: UV-BAD, type: "NYM-J 5x1,5" }
+  - { id: K-OG-09, from: UV-BAD, to: S-OG-04, type: "NYM-J 3x1,5" }
   - { id: K-OG-06, from: ACT-OG-01/1, to: L-OG-01, type: "NYM-J 3x1,5" }
   - { id: K-OG-07, from: ACT-OG-01/2, to: L-OG-02, type: "NYM-J 3x1,5" }
-  - { id: K-OG-08, from: ACT-OG-01/3, to: L-OG-03, type: "NYM-J 3x1,5" }
+  - { id: K-OG-08, from: UV-BAD, to: L-OG-03, type: "NYM-J 3x1,5" }
   # Absichtlich ohne Leitung: L-OG-04 und R-OG-01. So sieht man, wie die Prüfung Lücken meldet.

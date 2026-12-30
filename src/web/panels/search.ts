@@ -1,5 +1,6 @@
 /** Finds devices by name, id, type or room. */
 import type { House } from "../../house/house.ts";
+import type { Device } from "../../house/schema.ts";
 import { DEVICE_TYPE_NAMES, UI } from "../../texts/de.ts";
 import { element } from "../dom.ts";
 import { deviceName, roomNameOfDevice } from "../names.ts";
@@ -23,7 +24,11 @@ export function renderSearch(house: House, select: (id: string) => void): HTMLEl
   input.addEventListener("input", () => {
     const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length === 0) return results.replaceChildren();
-    const found = entries.filter(({ text }) => words.every((word) => text.includes(word)));
+    const query = input.value.trim().toLowerCase();
+    const found = entries
+      .filter(({ text }) => words.every((word) => text.includes(word)))
+      // Somebody who types a complete id wants exactly that device on top.
+      .sort((a, b) => Number(isId(b.device, query)) - Number(isId(a.device, query)));
     const rows = found
       .slice(0, MAX_RESULTS)
       .map(({ device, roomName }) => element("li", "", deviceButton(device, roomName, { select })));
@@ -33,4 +38,8 @@ export function renderSearch(house: House, select: (id: string) => void): HTMLEl
     results.replaceChildren(...rows);
   });
   return element("section", "list", input, results);
+}
+
+function isId(device: Device, query: string): boolean {
+  return device.id.toLowerCase() === query;
 }

@@ -206,12 +206,22 @@ export class HouseScene {
     const markers = floor.rooms.flatMap((room) => [
       ...this.#house.panels
         .filter((panel) => panel.location.room === room.id)
-        .map((panel) => buildPanelMarker(panel.id, panel.location, room)),
+        .map((panel) =>
+          buildPanelMarker(panel.id, panel.location, room, this.#isRoomPanel(panel.id)),
+        ),
       ...this.#house.devices
         .filter(({ location }) => location && "room" in location && location.room === room.id)
         .map((device) => buildDeviceMarker(device, room, floor)),
     ]);
     return markers.filter((marker) => marker !== undefined);
+  }
+
+  /** A panel that holds nothing but terminals. */
+  #isRoomPanel(panelId: string): boolean {
+    const mounted = this.#house.devices.filter(
+      ({ location }) => location && "panel" in location && location.panel === panelId,
+    );
+    return mounted.length > 0 && mounted.every((device) => device.type === "terminal");
   }
 
   #applyLayers(): void {

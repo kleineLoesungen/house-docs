@@ -67,6 +67,7 @@ export const DEVICE_TYPES = [
   "gateway",
   "actuator",
   "junction_box",
+  "terminal",
   "socket",
   "switch",
   "light",
@@ -89,15 +90,28 @@ const deviceFields = {
   photos: z.array(assetPath).default([]),
 };
 
+/** "assumed" marks positions that were read from a plan or guessed instead of measured. */
+const certainty = z.enum(["known", "assumed"]);
+
 const wallLocation = z.strictObject({
   room: id,
   wall: wallLetter,
   offset: distance,
-  height: distance,
+  /** Missing while nobody has measured it. */
+  height: distance.optional(),
+  certainty: certainty.optional(),
 });
 /** Position on ceiling or floor, measured from the first corner of the room. */
-const ceilingLocation = z.strictObject({ room: id, ceiling: planPoint });
-const floorLocation = z.strictObject({ room: id, floor: planPoint });
+const ceilingLocation = z.strictObject({
+  room: id,
+  ceiling: planPoint,
+  certainty: certainty.optional(),
+});
+const floorLocation = z.strictObject({
+  room: id,
+  floor: planPoint,
+  certainty: certainty.optional(),
+});
 const panelLocation = z.strictObject({
   panel: id,
   rail: z.number().int().positive().optional(),
@@ -127,6 +141,7 @@ const panelSchema = z.strictObject({
 
 const cableSchema = z.strictObject({
   id,
+  /** Device or panel. A cable between two panels stands for all its cores. */
   from: reference,
   to: reference,
   type: z.string().optional(),
@@ -136,7 +151,7 @@ const cableSchema = z.strictObject({
   route: z
     .strictObject({
       floor: id,
-      certainty: z.enum(["known", "assumed"]),
+      certainty,
       points: z.array(z.tuple([z.number(), z.number(), z.number()])).min(2),
     })
     .optional(),
