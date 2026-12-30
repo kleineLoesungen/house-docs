@@ -52,19 +52,15 @@ export function signedDoubleArea(corners: PlanPoint[]): number {
 
 /** All walls of a closed outline, lettered from A. */
 export function wallsOf(corners: PlanPoint[]): Wall[] {
-  return corners.map((start, index) => {
-    const end = cornerAt(corners, index + 1);
-    const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
-    const direction: PlanPoint = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
-    return {
-      letter: String.fromCharCode(LETTER_A + index),
-      start,
-      end,
-      length,
-      direction,
-      inward: [-direction[1], direction[0]],
-    };
-  });
+  return corners.map((start, index) =>
+    createWall(String.fromCharCode(LETTER_A + index), start, cornerAt(corners, index + 1)),
+  );
+}
+
+function createWall(letter: string, start: PlanPoint, end: PlanPoint): Wall {
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+  const direction: PlanPoint = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
+  return { letter, start, end, length, direction, inward: [-direction[1], direction[0]] };
 }
 
 export function findWall(room: Room, letter: string): Wall | undefined {
@@ -97,6 +93,19 @@ export function lowWallOutline(room: Room, { walls }: LowWall): PlanPoint[] {
   const sides = walls.map((letter) => findWall(room, letter)).filter((wall) => wall !== undefined);
   const lastSide = sides.at(-1);
   return lastSide ? [...sides.map((side) => side.start), lastSide.end] : [];
+}
+
+/**
+ * The piece of full wall that a low wall is attached to. It is visible above the low wall.
+ * It continues the wall before the low wall and therefore carries that letter.
+ */
+export function wallBehindLowWall(room: Room, lowWall: LowWall): Wall | undefined {
+  const outline = lowWallOutline(room, lowWall);
+  const [start] = outline;
+  const end = outline.at(-1);
+  if (!start || !end) return undefined;
+  const wallBefore = wallsOf(room.corners).find((wall) => isSamePoint(wall.end, start));
+  return wallBefore && createWall(wallBefore.letter, start, end);
 }
 
 /** Outline of the room at ceiling height, where it extends above its low walls. */
@@ -223,6 +232,10 @@ function offsetOn(wall: Wall, point: PlanPoint): number {
 
 function move(point: PlanPoint, direction: PlanPoint, by: number): PlanPoint {
   return [point[0] + direction[0] * by, point[1] + direction[1] * by];
+}
+
+function isSamePoint(a: PlanPoint, b: PlanPoint): boolean {
+  return a[0] === b[0] && a[1] === b[1];
 }
 
 function dot(a: PlanPoint, b: PlanPoint): number {

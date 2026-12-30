@@ -10,6 +10,7 @@ import {
   pointOnWall,
   resolveOpening,
   signedDoubleArea,
+  wallBehindLowWall,
   wallHeight,
 } from "./geometry.ts";
 import type { Opening, PlanPoint } from "./schema.ts";
@@ -105,4 +106,13 @@ test("above a low wall the room reaches up to the full wall behind it", () => {
   const partitionArea = 100 * 10;
   const areaAboveFloor = signedDoubleArea(room.corners) / 2;
   assert.equal(signedDoubleArea(outlineAtCeiling(room)) / 2, areaAboveFloor + partitionArea);
+});
+
+test("the wall a partition is attached to continues above it", () => {
+  const room = roomWithPartition();
+  const [lowWall] = room.low_walls;
+  assert(lowWall);
+  const wall = wallBehindLowWall(room, lowWall);
+  assert.deepEqual([wall?.letter, wall?.start, wall?.end], ["D", [30, 210], [30, 200]]);
+  assert.deepEqual(wall?.inward.map(Math.round), [1, 0]);
 });

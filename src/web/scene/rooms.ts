@@ -26,6 +26,7 @@ import {
   type ResolvedOpening,
   resolveOpening,
   type Wall,
+  wallBehindLowWall,
   wallHeight,
   wallsOf,
 } from "../../house/geometry.ts";
@@ -54,19 +55,37 @@ export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => v
   for (const room of floor.rooms) {
     const design = designs.find((candidate) => candidate.room === room.id);
     group.add(buildFloorSurface(room, design?.floor ?? DEFAULT_FLOOR, onLoad));
-    for (const wall of wallsOf(room.corners)) {
+    const surfaces = [
+      ...wallsOf(room.corners).map((wall) => ({
+        wall,
+        parts: cutHoles(
+          wall.length,
+          wallHeight(floor, room, wall.letter),
+          holesInWall(openings, room.id, wall.letter),
+        ),
+      })),
+      ...surfacesAboveLowWalls(floor, room),
+    ];
+    for (const { wall, parts } of surfaces) {
       const finish = design?.walls[wall.letter] ?? design?.walls.default ?? DEFAULT_WALL;
-      const parts = cutHoles(
-        wall.length,
-        wallHeight(floor, room, wall.letter),
-        holesInWall(openings, room.id, wall.letter),
-      );
       const material = finishMaterial(finish, FrontSide, onLoad);
       walls.push(new Mesh(wallGeometry(wall, parts), material));
     }
   }
   group.add(...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
   return { group, walls };
+}
+
+/** Without these, the full wall would have a gap between each low wall and the ceiling. */
+function surfacesAboveLowWalls(floor: Floor, room: Room): { wall: Wall; parts: Rect[] }[] {
+  return room.low_walls.flatMap((lowWall) => {
+    const wall = wallBehindLowWall(room, lowWall);
+    if (!wall) return [];
+    const { height } = lowWall;
+    return [
+      { wall, parts: [{ x: 0, y: height, width: wall.length, height: floor.height - height }] },
+    ];
+  });
 }
 
 function buildFloorSurface(room: Room, finish: Finish, onLoad: () => void): Mesh {
