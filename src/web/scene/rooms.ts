@@ -55,36 +55,40 @@ export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => v
   for (const room of floor.rooms) {
     const design = designs.find((candidate) => candidate.room === room.id);
     group.add(buildFloorSurface(room, design?.floor ?? DEFAULT_FLOOR, onLoad));
-    const surfaces = [
-      ...wallsOf(room.corners).map((wall) => ({
-        wall,
-        parts: cutHoles(
-          wall.length,
-          wallHeight(floor, room, wall.letter),
-          holesInWall(openings, room.id, wall.letter),
-        ),
-      })),
-      ...surfacesAboveLowWalls(floor, room),
-    ];
-    for (const { wall, parts } of surfaces) {
-      const finish = design?.walls[wall.letter] ?? design?.walls.default ?? DEFAULT_WALL;
+    for (const wall of wallsOf(room.corners)) {
+      const finish = finishOf(design, wall.letter);
+      const parts = cutHoles(
+        wall.length,
+        wallHeight(floor, room, wall.letter),
+        holesInWall(openings, room.id, wall.letter),
+      );
       const material = finishMaterial(finish, FrontSide, onLoad);
       walls.push(new Mesh(wallGeometry(wall, parts), material));
     }
+    walls.push(...buildSurfacesAboveLowWalls(floor, room, design, onLoad));
   }
   group.add(...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
   return { group, walls };
 }
 
+function finishOf(design: RoomDesign | undefined, letter: string): Finish {
+  return design?.walls[letter] ?? design?.walls.default ?? DEFAULT_WALL;
+}
+
 /** Without these, the full wall would have a gap between each low wall and the ceiling. */
-function surfacesAboveLowWalls(floor: Floor, room: Room): { wall: Wall; parts: Rect[] }[] {
+function buildSurfacesAboveLowWalls(
+  floor: Floor,
+  room: Room,
+  design: RoomDesign | undefined,
+  onLoad: () => void,
+): Mesh[] {
   return room.low_walls.flatMap((lowWall) => {
     const wall = wallBehindLowWall(room, lowWall);
     if (!wall) return [];
     const { height } = lowWall;
-    return [
-      { wall, parts: [{ x: 0, y: height, width: wall.length, height: floor.height - height }] },
-    ];
+    const part = { x: 0, y: height, width: wall.length, height: floor.height - height };
+    const material = finishMaterial(finishOf(design, wall.letter), FrontSide, onLoad);
+    return [new Mesh(wallGeometry(wall, [part]), material)];
   });
 }
 
