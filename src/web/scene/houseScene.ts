@@ -15,8 +15,10 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { isInside } from "../../house/geometry.ts";
 import type { House } from "../../house/house.ts";
-import type { Floor, PlanPoint } from "../../house/schema.ts";
+import type { Floor, PlanPoint, Room } from "../../house/schema.ts";
+import { findStandpoint } from "../../house/walking.ts";
 import {
   buildCableMarker,
   buildDeviceMarker,
@@ -27,12 +29,22 @@ import {
 import { buildFurniture } from "./furniture.ts";
 import { themeColor } from "./materials.ts";
 import { buildStorey } from "./rooms.ts";
+import { WalkControls } from "./walkControls.ts";
 
 export type Layer = "furniture" | "devices" | "cables";
 export type Angle = "top" | "free";
 
+export interface SceneEvents {
+  /** A device or cable was clicked, or nothing while something was selected. */
+  onSelect(id: string | undefined): void;
+  /** The visitor wants to enter a room or has walked into it. */
+  onEnterRoom(roomId: string): void;
+}
+
 const METRES_PER_CM = 0.01;
 const FIELD_OF_VIEW_DEGREES = 45;
+/** Wider inside a room, where walls are close. */
+const WALKING_FIELD_OF_VIEW_DEGREES = 70;
 /** Pointer movement above this counts as turning the view, not as a click. */
 const CLICK_TOLERANCE_PIXELS = 6;
 /** Markers sit in the wall surface, so a wall slightly in front does not hide them. */
@@ -44,6 +56,7 @@ const FREE_VIEW_DIRECTION = new Vector3(0.35, 1, 0.75).normalize();
 interface StoreyContent {
   root: Group;
   walls: Mesh[];
+  floors: Map<Mesh, string>;
   layers: Record<Layer, Group>;
   markers: Marker[];
 }
@@ -55,17 +68,21 @@ export class HouseScene {
   readonly #scene = new Scene();
   readonly #camera = new PerspectiveCamera(FIELD_OF_VIEW_DEGREES, 1, 0.05, 200);
   readonly #controls: OrbitControls;
+  readonly #walk: WalkControls;
+  readonly #events: SceneEvents;
   readonly #hiddenLayers = new Set<Layer>();
   #content?: StoreyContent;
   #floor?: Floor;
   #highlights: ReadonlyMap<string, Highlight> = new Map();
   #isFrameRequested = false;
+  #visitedRoomId?: string;
   #framed?: { corners: PlanPoint[]; angle: Angle };
   #hasSize = false;
 
   /** @throws if the browser has no WebGL */
-  constructor(host: HTMLElement, house: House, onSelect: (id: string | undefined) => void) {
+  constructor(host: HTMLElement, house: House, events: SceneEvents) {
     this.#host = host;
+    this.#events = events;
     this.#house = house;
     this.#renderer = new WebGLRenderer({ antialias: true });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -80,7 +97,10 @@ export class HouseScene {
     this.#controls.maxPolarAngle = Math.PI * 0.55;
     this.#controls.addEventListener("change", () => this.#requestFrame());
 
-    this.#listenForClicks(onSelect);
+    this.#walk = new WalkControls(this.#camera, this.#renderer.domElement, () =>
+      this.#requestFrame(),
+    );
+    this.#listenForClicks();
     this.#followTheme();
     new ResizeObserver(() => this.#resize()).observe(host);
   }
@@ -109,8 +129,22 @@ export class HouseScene {
     this.#applyHighlights();
   }
 
-  /** Moves the camera so that the area fills the view. */
+  /** Puts the visitor into a room, at eye level. Nothing happens if they are already there. */
+  enterRoom(room: Room): void {
+    const isAlreadyThere = this.#walk.isActive && this.#visitedRoomId === room.id;
+    if (!this.#floor || isAlreadyThere) return;
+    const design = this.#house.designs.find((candidate) => candidate.room === room.id);
+    this.#visitedRoomId = room.id;
+    this.#controls.enabled = false;
+    this.#setFieldOfView(WALKING_FIELD_OF_VIEW_DEGREES);
+    this.#walk.start(this.#floor, findStandpoint(room, design?.furniture ?? []));
+  }
+
+  /** Moves the camera above the house so that the area fills the view. */
   frame(corners: PlanPoint[], angle: Angle): void {
+    this.#walk.stop();
+    this.#controls.enabled = true;
+    this.#setFieldOfView(FIELD_OF_VIEW_DEGREES);
     this.#framed = { corners, angle };
     const xs = corners.map(([x]) => x * METRES_PER_CM);
     const zs = corners.map(([, y]) => y * METRES_PER_CM);
@@ -159,7 +193,13 @@ export class HouseScene {
     const root = new Group();
     root.scale.setScalar(METRES_PER_CM);
     root.add(storey.group, ...Object.values(layers));
-    return { root, walls: storey.walls, layers, markers: [...deviceMarkers, ...cableMarkers] };
+    return {
+      root,
+      walls: storey.walls,
+      floors: storey.floors,
+      layers,
+      markers: [...deviceMarkers, ...cableMarkers],
+    };
   }
 
   #buildDeviceMarkers(floor: Floor): Marker[] {
@@ -188,7 +228,12 @@ export class HouseScene {
     this.#requestFrame();
   }
 
-  #listenForClicks(onSelect: (id: string | undefined) => void): void {
+  #setFieldOfView(degrees: number): void {
+    this.#camera.fov = degrees;
+    this.#camera.updateProjectionMatrix();
+  }
+
+  #listenForClicks(): void {
     const canvas = this.#renderer.domElement;
     let pressedAt = new Vector2(Number.NaN, Number.NaN);
     canvas.addEventListener("pointerdown", (event) => {
@@ -196,18 +241,49 @@ export class HouseScene {
     });
     canvas.addEventListener("pointerup", (event) => {
       const distance = pressedAt.distanceTo(new Vector2(event.clientX, event.clientY));
-      if (distance <= CLICK_TOLERANCE_PIXELS) onSelect(this.#idAt(event));
+      if (distance <= CLICK_TOLERANCE_PIXELS) this.#handleClick(event);
     });
   }
 
-  /** Id of the device under the pointer, otherwise of the cable there. */
-  #idAt(event: PointerEvent): string | undefined {
-    if (!this.#content) return undefined;
+  /** Selects what was clicked. A click on the floor closes a selection or leads to that spot. */
+  #handleClick(event: PointerEvent): void {
+    const raycaster = this.#aimAt(event);
+    const id = this.#idAt(raycaster);
+    const isSelectionOpen = this.#highlights.size > 0;
+    if (id !== undefined || isSelectionOpen) {
+      this.#events.onSelect(id);
+      return;
+    }
+
+    const spot = this.#floorSpotAt(raycaster);
+    if (!spot) return;
+    if (this.#walk.isActive) this.#walk.walkTo(spot.position);
+    else this.#events.onEnterRoom(spot.roomId);
+  }
+
+  #aimAt(event: PointerEvent): Raycaster {
     const bounds = this.#renderer.domElement.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     const y = 1 - ((event.clientY - bounds.top) / bounds.height) * 2;
     const raycaster = new Raycaster();
     raycaster.setFromCamera(new Vector2(x, y), this.#camera);
+    return raycaster;
+  }
+
+  /** The visible spot on the floor under the pointer, unless a wall is in front of it. */
+  #floorSpotAt(raycaster: Raycaster): { roomId: string; position: PlanPoint } | undefined {
+    if (!this.#content) return undefined;
+    const { walls, floors } = this.#content;
+    const hit = raycaster.intersectObjects([...floors.keys()], false)[0];
+    const wallDistance = raycaster.intersectObjects(walls, false)[0]?.distance ?? Infinity;
+    const roomId = hit && floors.get(hit.object as Mesh);
+    if (!hit || roomId === undefined || hit.distance > wallDistance) return undefined;
+    return { roomId, position: [hit.point.x / METRES_PER_CM, hit.point.z / METRES_PER_CM] };
+  }
+
+  /** Id of the device under the pointer, otherwise of the cable there. */
+  #idAt(raycaster: Raycaster): string | undefined {
+    if (!this.#content) return undefined;
 
     const { walls, layers, markers } = this.#content;
     const wallDistance = raycaster.intersectObjects(walls, false)[0]?.distance ?? Infinity;
@@ -244,7 +320,8 @@ export class HouseScene {
     this.#camera.updateProjectionMatrix();
     this.#renderer.setSize(clientWidth, clientHeight);
     // Before the first layout the proportions of the view were unknown, so frame the area again.
-    if (!this.#hasSize && this.#framed) this.frame(this.#framed.corners, this.#framed.angle);
+    if (!this.#hasSize && this.#framed && !this.#walk.isActive)
+      this.frame(this.#framed.corners, this.#framed.angle);
     this.#hasSize = true;
     this.#draw();
   }
@@ -252,10 +329,23 @@ export class HouseScene {
   #requestFrame(): void {
     if (this.#isFrameRequested) return;
     this.#isFrameRequested = true;
-    requestAnimationFrame(() => {
+    requestAnimationFrame((time) => {
       this.#isFrameRequested = false;
+      this.#walk.update(time);
+      this.#reportRoomChange();
       this.#draw();
+      if (this.#walk.isMoving) this.#requestFrame();
     });
+  }
+
+  #reportRoomChange(): void {
+    if (!this.#walk.isActive) return;
+    const { position } = this.#walk;
+    const room = this.#floor?.rooms.find((candidate) => isInside(position, candidate.corners));
+    // Inside a doorway the visitor is in no room; the last one stays the current one.
+    if (!room || room.id === this.#visitedRoomId) return;
+    this.#visitedRoomId = room.id;
+    this.#events.onEnterRoom(room.id);
   }
 
   #draw(): void {
