@@ -1,0 +1,26 @@
+# house-docs on a NAS, behind a Caddy that runs in Docker as well. Guide: docs/nas.md
+# There is no published port on purpose: only Caddy reaches the app, and Caddy asks for the login.
+services:
+  house-docs:
+    image: ${IMAGE:-ghcr.io/kleineloesungen/house-docs:latest}
+    restart: unless-stopped
+    # The user who owns the house folder, so that the app can save designs.
+    user: "${PUID:?set PUID in .env}:${PGID:?set PGID in .env}"
+    environment:
+      ALLOWED_HOSTS: ${HOUSE_HOST:?set HOUSE_HOST in .env}
+    volumes:
+      # Only the last two folders are writable; floor plans and electrical files stay read-only.
+      - ${HOUSE_DIR:?set HOUSE_DIR in .env}:/house:ro
+      - ${HOUSE_DIR}/design:/house/design
+      - ${HOUSE_DIR}/assets/textures:/house/assets/textures
+    networks:
+      proxy:
+        aliases: [house-docs]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set PROXY_NETWORK in .env}

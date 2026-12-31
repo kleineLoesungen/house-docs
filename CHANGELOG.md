@@ -17,4 +17,5 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Einrichten in der App: Möbel ziehen, drehen und bemaßen, Wände und Böden mit Farbe, Streifen oder eigenen Bildern gestalten, mit Rückgängig und Speichern in die Dateien.
 - Maße beim Anklicken: Abstände von Steckdosen, Leuchten, Verteilern und Möbeln, dazu Größe und Öffnungen jeder Wand.
 - Musterhaus als Vorlage.
+- Fertiges Container-Image und Compose-Datei für den Betrieb auf einer NAS.
 - Wände, die nicht bis zur Decke reichen, z. B. Brüstungen und Duschtrennwände.
