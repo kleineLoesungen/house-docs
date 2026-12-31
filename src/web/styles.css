@@ -284,6 +284,37 @@ input[type="search"] {
   pointer-events: none;
 }
 
+/* Both would need the same place on a narrow screen. */
+.stage:has(.measure) .hint {
+  display: none;
+}
+.measure-host {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: min(270px, calc(100% - 24px));
+  max-height: calc(100% - 80px);
+  overflow: auto;
+}
+.measure {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.measure header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 10px;
+}
+.measure h2 {
+  font-size: 1rem;
+}
+
 .details {
   overflow: auto;
   padding: 16px;
@@ -309,6 +340,13 @@ input[type="search"] {
 }
 .facts dd {
   overflow-wrap: anywhere;
+}
+.measure .facts {
+  grid-template-columns: 1fr auto;
+}
+.measure .facts dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .entry .id {
   white-space: normal;

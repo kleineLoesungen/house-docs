@@ -16,10 +16,12 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { isInside } from "../../house/geometry.ts";
 import type { House } from "../../house/house.ts";
+import type { Measurement } from "../../house/measure.ts";
 import type { Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
 import { findStandpoint, spotAhead } from "../../house/walking.ts";
 import type { Selection } from "../design/selection.ts";
-import { Arranger, type ArrangerEvents, type PickedPiece } from "./arranger.ts";
+import { Arranger, type ArrangerEvents, type Picked, type PickedPiece } from "./arranger.ts";
+import { buildDimensionLines, disposeDimensionLines } from "./dimensionLines.ts";
 import {
   buildCableMarker,
   buildDeviceMarker,
@@ -41,6 +43,8 @@ export interface SceneEvents extends ArrangerEvents {
   onSelect(id: string | undefined): void;
   /** The visitor wants to enter a room or has walked into it. */
   onEnterRoom(roomId: string): void;
+  /** Furniture or a wall was clicked to see its dimensions, or nothing. */
+  onMeasure(picked: Picked | undefined): void;
 }
 
 const METRES_PER_CM = 0.01;
@@ -62,6 +66,7 @@ interface StoreyContent {
   walls: Mesh[];
   floors: Map<Mesh, string>;
   surfaces: Map<Mesh, Surface>;
+  clickable: Map<Mesh, Surface>;
   layers: Record<Layer, Group>;
   /** Furniture per room, so that one room can be furnished again without the others. */
   furniture: Map<string, Group>;
@@ -81,6 +86,7 @@ export class HouseScene {
   readonly #designs: Map<string, RoomDesign>;
   readonly #pieces = new Map<Object3D, PickedPiece>();
   #selectionFrame?: Object3D;
+  #dimensionLines?: Group;
   readonly #hiddenLayers = new Set<Layer>();
   #content?: StoreyContent;
   #floor?: Floor;
@@ -118,7 +124,7 @@ export class HouseScene {
         camera: this.#camera,
         aimAt: (event) => this.#aimAt(event),
         pieces: () => (this.#content?.layers.furniture.visible ? this.#pieces : new Map()),
-        surfaces: () => this.#content?.surfaces ?? new Map(),
+        surfaces: () => this.#content?.clickable ?? new Map(),
       },
       events,
     );
@@ -170,6 +176,16 @@ export class HouseScene {
         ? buildSelectionFrame(this.#floor, room, design, selection)
         : undefined;
     if (this.#selectionFrame) this.#content?.root.add(this.#selectionFrame);
+    this.#requestFrame();
+  }
+
+  showMeasurement(measurement: Measurement | undefined): void {
+    if (this.#dimensionLines) {
+      this.#dimensionLines.removeFromParent();
+      disposeDimensionLines(this.#dimensionLines);
+    }
+    this.#dimensionLines = measurement && buildDimensionLines(measurement);
+    if (this.#dimensionLines) this.#scene.add(this.#dimensionLines);
     this.#requestFrame();
   }
 
@@ -254,6 +270,7 @@ export class HouseScene {
       walls: storey.walls,
       floors: storey.floors,
       surfaces: storey.surfaces,
+      clickable: storey.clickable,
       layers,
       furniture: new Map(),
       markers: [...deviceMarkers, ...cableMarkers],
@@ -336,18 +353,22 @@ export class HouseScene {
     });
   }
 
-  /** Selects what was clicked. A click on the floor closes a selection or leads to that spot. */
+  /** Selects or measures what was clicked. A click on the floor closes a selection or leads there. */
   #handleClick(event: PointerEvent): void {
     const raycaster = this.#aimAt(event);
     const id = this.#idAt(raycaster);
+    const target = id === undefined ? this.#arranger.targetAt(raycaster) : undefined;
     const isSelectionOpen = this.#highlights.size > 0;
-    if (id !== undefined || isSelectionOpen) {
-      this.#events.onSelect(id);
+    if (id !== undefined || isSelectionOpen) this.#events.onSelect(id);
+    if (id !== undefined) return;
+    if (target) {
+      this.#events.onMeasure(target);
       return;
     }
 
     const spot = this.#floorSpotAt(raycaster);
-    if (!spot) return;
+    if (!spot) this.#events.onMeasure(undefined);
+    if (!spot || isSelectionOpen) return;
     if (this.#walk.isActive) this.#walk.walkTo(spot.position);
     else this.#events.onEnterRoom(spot.roomId);
   }

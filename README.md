@@ -28,6 +28,10 @@ Wie die Dateien aufgebaut sind, steht in [docs/dateiformat.md](docs/dateiformat.
 
 Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eigenes Git-Repo sein (`git init house`), das du nur privat sicherst.
 
+## Maße ablesen
+
+Steckdose, Leuchte, Verteiler, Wand oder Möbel anklicken. Maßlinien in 3D und ein Kasten zeigen den Abstand zu Ecken, Boden, Decke, Türen und Fenstern, gemessen ab der Mitte des Geräts oder ab der Kante des Möbels. „ca.“ steht vor Maßen, deren Lage nur geschätzt ist. Fehlt die Höhe in den Daten, gibt es keine Maße nach oben und unten.
+
 ## Einrichten
 
 Unter „Räume“ auf **Einrichten** klicken:

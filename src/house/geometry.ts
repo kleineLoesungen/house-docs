@@ -122,6 +122,26 @@ export function pointOnWall(wall: Wall, offset: number): PlanPoint {
   return [wall.start[0] + wall.direction[0] * offset, wall.start[1] + wall.direction[1] * offset];
 }
 
+/** The first wall that is reached from a point inside the room in a direction (unit vector). */
+export function distanceToWall(
+  room: Room,
+  point: PlanPoint,
+  direction: PlanPoint,
+): { wall: Wall; distance: number } | undefined {
+  return wallsOf(room.corners)
+    .flatMap((wall) => {
+      // Speed at which the ray approaches the wall; not positive if it moves away or alongside.
+      const approach = -dot(direction, wall.inward);
+      if (approach < PARALLEL_TOLERANCE) return [];
+      const fromStart: PlanPoint = [point[0] - wall.start[0], point[1] - wall.start[1]];
+      const distance = dot(fromStart, wall.inward) / approach;
+      const offset = dot(fromStart, wall.direction) + dot(direction, wall.direction) * distance;
+      const isHit = distance >= 0 && offset >= 0 && offset <= wall.length;
+      return isHit ? [{ wall, distance }] : [];
+    })
+    .sort((a, b) => a.distance - b.distance)[0];
+}
+
 /** Converts a position measured from the first corner of a room into plan coordinates. */
 export function fromFirstCorner(room: Room, [x, y]: PlanPoint): PlanPoint {
   const [originX, originY] = cornerAt(room.corners, 0);
@@ -171,10 +191,24 @@ export function resolveOpening(floor: Floor, opening: Opening): ResolvedOpening 
   return { opening, near, far: [farStart, farEnd], farRoom };
 }
 
-/** Holes in one wall of a room, including doors that were entered on the neighbouring room. */
+/** Holes in one wall of a room, see `openingsInWall`. */
 export function holesInWall(resolved: ResolvedOpening[], roomId: string, letter: string): Rect[] {
+  return openingsInWall(resolved, roomId, letter).map(({ type: _type, ...hole }) => hole);
+}
+
+export interface WallOpening extends Rect {
+  type: Opening["type"];
+}
+
+/** Openings in one wall of a room, including doors that were entered on the neighbouring room. */
+export function openingsInWall(
+  resolved: ResolvedOpening[],
+  roomId: string,
+  letter: string,
+): WallOpening[] {
   return resolved.flatMap(({ opening, farRoom }) => {
-    const size = { y: opening.sill, width: opening.width, height: opening.height };
+    const { type, sill, width, height } = opening;
+    const size = { type, y: sill, width, height };
     if (opening.room === roomId && opening.wall === letter) return [{ x: opening.offset, ...size }];
     if (farRoom?.roomId === roomId && farRoom.letter === letter) {
       return [{ x: farRoom.offset, ...size }];
