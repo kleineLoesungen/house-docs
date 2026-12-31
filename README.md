@@ -37,6 +37,8 @@ Steckdose, Leuchte, Verteiler, Wand oder Möbel anklicken. Maßlinien in 3D und 
 Unter „Räume“ auf **Einrichten** klicken:
 
 - **Möbel:** hinzufügen, mit Maus oder Finger ziehen, drehen und auf die Maße deiner Möbel bringen. Nahe an der Wand rasten sie bündig ein. „Fixiert“ schützt feste Teile wie Treppen.
+- **An der Wand:** Wandbrett und Hängeschrank drehen sich beim Ziehen von selbst zur nächsten Wand. Jedes andere Möbel hebst du mit „Über Boden“ an.
+- **Eigene Objekte:** aus Quadern und Zylindern zusammensetzen, oder ein vorhandenes Möbel in Bauteile zerlegen und anpassen. Danach stehen sie in allen Räumen unter „Möbel hinzufügen“; jede Kopie ist unabhängig.
 - **Wand und Boden:** Fläche anklicken, dann Farbe, Streifen oder Bild wählen. Eigene Fotos werden verkleinert und ohne Aufnahmeort gespeichert.
 - **Speichern** schreibt in `design/` und `assets/textures/`. Kommentare am Dateianfang bleiben, weiter unten stehende gehen verloren.
 

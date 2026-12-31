@@ -1,5 +1,5 @@
 /** The 3D view with its controls: storey, room, layers and viewing angle. */
-import { placePiece, withPiece } from "../house/design.ts";
+import { movePiece, withPiece } from "../house/design.ts";
 import { fromFirstCorner } from "../house/geometry.ts";
 import { findRoom, type House } from "../house/house.ts";
 import type { Floor, Room } from "../house/schema.ts";
@@ -53,10 +53,10 @@ export function createRoomsView(
     },
     onDrag: ({ room: ownRoom, index, piece }, [x, y], dragKey) => {
       const [originX, originY] = fromFirstCorner(ownRoom, [0, 0]);
-      const position = placePiece(ownRoom, piece, [x - originX, y - originY]);
-      if (!position) return;
+      const moved = movePiece(ownRoom, piece, [x - originX, y - originY]);
+      if (!moved) return;
       const design = store.get(ownRoom.id);
-      store.change(withPiece(design, index, { ...piece, position }), dragKey);
+      store.change(withPiece(design, index, moved), dragKey);
     },
   });
   const store = new DesignStore(house.designs, revisions, putDesign);

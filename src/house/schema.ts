@@ -191,9 +191,23 @@ export const FURNITURE_TYPES = [
   "lamp",
   "plant",
   "stairs",
+  "wall_board",
+  "wall_cabinet",
+  "kitchen_unit",
+  /** Built by the user from `parts`. */
+  "custom",
 ] as const;
 
-const furnitureSchema = z.strictObject({
+const objectPartSchema = z.strictObject({
+  shape: z.enum(["box", "cylinder"]).default("box"),
+  /** From the left, back and lower edge of the object to those of the part. */
+  position: z.tuple([distance, distance, distance]),
+  /** Width, depth, height. */
+  size: z.tuple([length, length, length]),
+  color,
+});
+
+const furnitureFields = z.strictObject({
   type: z.enum(FURNITURE_TYPES),
   name: z.string().max(100).optional(),
   /** Centre of the piece, measured from the first corner of the room. */
@@ -207,7 +221,12 @@ const furnitureSchema = z.strictObject({
   color: color.optional(),
   /** Protects fixed parts such as stairs from being moved by accident in the page. */
   locked: z.boolean().default(false),
+  parts: z.array(objectPartSchema).min(1).max(60).optional(),
 });
+const furnitureSchema = furnitureFields.refine(
+  ({ type, parts }) => (type === "custom") === (parts !== undefined),
+  { path: ["parts"], message: "gehört genau zu Möbeln mit type: custom" },
+);
 
 export const designFileSchema = z.strictObject({
   room: id,
@@ -230,6 +249,7 @@ export type Panel = Omit<z.infer<typeof panelSchema>, "devices">;
 export type Cable = z.infer<typeof cableSchema>;
 export type Finish = z.infer<typeof finishSchema>;
 export type FurnitureType = (typeof FURNITURE_TYPES)[number];
+export type ObjectPart = z.infer<typeof objectPartSchema>;
 export type Furniture = z.infer<typeof furnitureSchema>;
 export type RoomDesign = z.infer<typeof designFileSchema>;
 export type DeviceType = (typeof DEVICE_TYPES)[number];

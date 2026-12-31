@@ -26,3 +26,24 @@ furniture:
       rotation: 270,
       color: "#c4c9c7",
     }
+  - type: wall_board
+    name: Kräuterbrett
+    position: [196, 10]
+    size: [120, 20, 4]
+    lift: 105
+    color: "#a98a67"
+  # Eigenes Objekt aus Bauteilen: position = Abstand von links, hinten und unten.
+  - type: custom
+    name: Gewürzregal
+    position: [6, 100]
+    size: [60, 12, 50]
+    rotation: 270
+    lift: 130
+    parts:
+      - { position: [0, 0, 0], size: [2, 12, 50], color: "#a98a67" }
+      - { position: [58, 0, 0], size: [2, 12, 50], color: "#a98a67" }
+      - { position: [0, 0, 0], size: [60, 12, 2], color: "#c9a77c" }
+      - { position: [0, 0, 25], size: [60, 12, 2], color: "#c9a77c" }
+      - { shape: cylinder, position: [8, 3, 2], size: [6, 6, 11], color: "#8f3b2e" }
+      - { shape: cylinder, position: [18, 3, 2], size: [6, 6, 11], color: "#d2a13a" }
+      - { shape: cylinder, position: [30, 3, 27], size: [7, 7, 13], color: "#5d8a5b" }

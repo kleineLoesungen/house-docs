@@ -1,5 +1,6 @@
 /** Rules for furnishing a room. Positions are centimetres from the first corner of the room. */
 import { fromFirstCorner, isInside, type Wall, wallsOf } from "./geometry.ts";
+import { createPart } from "./ownObjects.ts";
 import type { Finish, Furniture, FurnitureType, PlanPoint, Room, RoomDesign } from "./schema.ts";
 
 /** A piece that comes this close to a wall is put flush against it. */
@@ -8,7 +9,8 @@ const SNAP_DISTANCE_CM = 12;
 const POSITION_STEP_CM = 0.5;
 
 /** Usual sizes (width, depth, height) and colors for new pieces. */
-const NEW_PIECES: Record<FurnitureType, { size: Furniture["size"]; color?: string }> = {
+type NewPiece = Pick<Furniture, "size"> & Partial<Pick<Furniture, "color" | "lift" | "parts">>;
+const NEW_PIECES: Record<FurnitureType, NewPiece> = {
   sofa: { size: [220, 95, 80], color: "#6d7f78" },
   bed: { size: [180, 210, 55], color: "#d9d2c5" },
   table: { size: [160, 90, 75], color: "#9a7450" },
@@ -21,7 +23,14 @@ const NEW_PIECES: Record<FurnitureType, { size: Furniture["size"]; color?: strin
   plant: { size: [50, 50, 120] },
   box: { size: [60, 60, 90], color: "#dfe3dc" },
   stairs: { size: [100, 300, 260], color: "#b08a5e" },
+  wall_board: { size: [100, 22, 4], color: "#f4f1ea", lift: 150 },
+  wall_cabinet: { size: [80, 36, 60], color: "#f1eee6", lift: 150 },
+  kitchen_unit: { size: [180, 60, 92], color: "#f1eee6" },
+  custom: { size: [40, 30, 40], parts: [createPart()] },
 };
+
+/** These always hang with their back to a wall. */
+const WALL_TYPES: ReadonlySet<FurnitureType> = new Set(["wall_board", "wall_cabinet"]);
 
 export function emptyDesign(room: string): RoomDesign {
   return { room, walls: {}, furniture: [] };
@@ -44,6 +53,33 @@ export function withFinish(
 
 export function withPiece(design: RoomDesign, index: number, piece: Furniture): RoomDesign {
   return { ...design, furniture: design.furniture.with(index, piece) };
+}
+
+/** Moves a piece as close to the target as the room allows; undefined if that is outside. */
+export function movePiece(room: Room, piece: Furniture, target: PlanPoint): Furniture | undefined {
+  const moved = WALL_TYPES.has(piece.type) ? hangOnNearestWall(room, piece, target) : piece;
+  const position = placePiece(room, moved, moved === piece ? target : moved.position);
+  return position && { ...moved, position };
+}
+
+function hangOnNearestWall(room: Room, piece: Furniture, target: PlanPoint): Furniture {
+  const center = fromFirstCorner(room, target);
+  const [nearest] = wallsOf(room.corners)
+    .map((wall) => {
+      const fromStart: PlanPoint = [center[0] - wall.start[0], center[1] - wall.start[1]];
+      return { wall, distance: dot(fromStart, wall.inward), along: dot(fromStart, wall.direction) };
+    })
+    .filter(({ wall, distance, along }) => distance > 0 && along >= 0 && along <= wall.length)
+    .sort((a, b) => a.distance - b.distance);
+  if (!nearest) return piece;
+
+  const { inward } = nearest.wall;
+  // The front of a piece points down on the plan at 0 degrees and turns clockwise.
+  const degrees = (Math.atan2(-inward[0], inward[1]) * 180) / Math.PI;
+  const rotation = (Math.round(degrees) + 360) % 360;
+  const toWall = nearest.distance - piece.size[1] / 2;
+  const position: PlanPoint = [target[0] - inward[0] * toWall, target[1] - inward[1] * toWall];
+  return { ...piece, rotation, position };
 }
 
 /**

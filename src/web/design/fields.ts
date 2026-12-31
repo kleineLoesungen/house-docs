@@ -10,17 +10,19 @@ export interface NumberOptions {
   min?: number;
   max?: number;
   step?: number;
+  /** Report only when the user leaves the field, for changes that build the form again. */
+  isReportedLate?: boolean;
   onInput: (value: number) => void;
 }
 
-export function numberInput({ value, min, max, step = 1, onInput }: NumberOptions) {
+export function numberInput({ value, min, max, step = 1, isReportedLate, onInput }: NumberOptions) {
   const input = element("input", "");
   input.type = "number";
   input.step = String(step);
   if (min !== undefined) input.min = String(min);
   if (max !== undefined) input.max = String(max);
   input.value = String(value);
-  input.addEventListener("input", () => {
+  input.addEventListener(isReportedLate ? "change" : "input", () => {
     const { valueAsNumber } = input;
     const isTooSmall = min !== undefined && valueAsNumber < min;
     const isTooLarge = max !== undefined && valueAsNumber > max;
