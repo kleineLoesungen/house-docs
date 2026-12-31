@@ -6,7 +6,7 @@ import type { Furniture, PlanPoint, Room, RoomDesign } from "../../house/schema.
 import { findStandpoint } from "../../house/walking.ts";
 import { UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
-import { RequestError } from "./api.ts";
+import { isFolderNotWritable, RequestError } from "./api.ts";
 import type { DesignStore } from "./designStore.ts";
 import { field, selectInput } from "./fields.ts";
 import { renderFinishEditor } from "./finishEditor.ts";
@@ -253,8 +253,7 @@ export class DesignPanel {
     } catch (cause) {
       console.error("Saving the design failed", cause);
       this.#showStatus();
-      const isOutdated = cause instanceof RequestError && cause.status === 412;
-      this.#status.textContent = isOutdated ? TEXTS.saveOutdated : TEXTS.saveFailed;
+      this.#status.textContent = saveErrorText(cause);
     }
   }
 
@@ -264,6 +263,12 @@ export class DesignPanel {
     this.#saveButton.disabled = !hasUnsavedChanges;
     this.#status.textContent = hasUnsavedChanges ? TEXTS.unsaved : TEXTS.saved;
   }
+}
+
+function saveErrorText(cause: unknown): string {
+  if (isFolderNotWritable(cause)) return TEXTS.saveNotWritable;
+  const isOutdated = cause instanceof RequestError && cause.status === 412;
+  return isOutdated ? TEXTS.saveOutdated : TEXTS.saveFailed;
 }
 
 /** For changes that are always a step of their own for undo. */

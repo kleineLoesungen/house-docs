@@ -1,10 +1,21 @@
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { createApp } from "./app.ts";
+import { findUnwritableFolders } from "./writable.ts";
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 
@@ -173,4 +184,17 @@ test("uploads are refused if name, content or size are not allowed", async () =>
   );
   assert.equal(status, 413);
   assert(!(await loadedHouse()).textures.includes("textures/big.jpg"));
+});
+
+// root may write everywhere, so there is nothing to test then.
+const isRoot = process.getuid?.() === 0;
+
+test("missing rights are named as the reason", { skip: isRoot }, async () => {
+  const texturesDir = join(houseDir, "assets/textures");
+  await mkdir(texturesDir, { recursive: true });
+  await chmod(texturesDir, 0o555);
+  assert.deepEqual(await findUnwritableFolders(houseDir), ["assets/textures"]);
+  const response = await put("textures/tapete.jpg", JPEG, { "Content-Type": "image/jpeg" });
+  assert.equal(response.status, 503);
+  await chmod(texturesDir, 0o755);
 });

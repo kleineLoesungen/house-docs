@@ -19,5 +19,6 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Maße beim Anklicken: Abstände von Steckdosen, Leuchten, Verteilern und Möbeln, dazu Größe und Öffnungen jeder Wand.
 - Eigene Objekte aus Bauteilen, dazu Wandbrett, Hängeschrank und Küchenzeile.
 - Musterhaus als Vorlage.
+- Fehlende Schreibrechte werden beim Start protokolliert und in der App als Ursache genannt.
 - Fertiges Container-Image und Compose-Datei für den Betrieb auf einer NAS.
 - Wände, die nicht bis zur Decke reichen, z. B. Brüstungen und Duschtrennwände.

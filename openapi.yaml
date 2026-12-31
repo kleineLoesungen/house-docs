@@ -76,6 +76,7 @@ paths:
         "415": { $ref: "#/components/responses/Problem" }
         "421": { $ref: "#/components/responses/Problem" }
         "428": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /api/v1/textures/{name}:
     put:
       operationId: saveTexture
@@ -107,6 +108,7 @@ paths:
         "413": { $ref: "#/components/responses/Problem" }
         "415": { $ref: "#/components/responses/Problem" }
         "421": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /files/{path}:
     get:
       operationId: getImage

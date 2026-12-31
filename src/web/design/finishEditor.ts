@@ -2,7 +2,7 @@
 import type { Finish } from "../../house/schema.ts";
 import { UI } from "../../texts/de.ts";
 import { button, choiceButtons, element } from "../dom.ts";
-import { uploadTexture } from "./api.ts";
+import { isFolderNotWritable, RequestError, uploadTexture } from "./api.ts";
 import { colorInput, field, numberInput, selectInput } from "./fields.ts";
 
 type Stripes = Extract<Finish, { type: "stripes" }>;
@@ -168,11 +168,16 @@ function renderUpload({ onUploaded, onRestructure }: FinishEditorOptions): HTMLE
       await chooseTexture(file, onRestructure);
     } catch (cause) {
       console.error("Uploading the image failed", cause);
-      status.textContent = TEXTS.uploadFailed;
+      status.textContent = uploadErrorText(cause);
       input.disabled = false;
     }
   });
   return element("div", "stack", field(TEXTS.upload, input), status);
+}
+
+function uploadErrorText(cause: unknown): string {
+  if (isFolderNotWritable(cause)) return TEXTS.uploadNotWritable;
+  return cause instanceof RequestError ? TEXTS.uploadRefused : TEXTS.uploadUnreadable;
 }
 
 /** Uses the proportions of the image, so that it is not distorted. */
