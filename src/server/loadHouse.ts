@@ -7,11 +7,11 @@ import { z } from "zod";
 import { checkHouse, type Issue } from "../house/check.ts";
 import { assembleHouse, type House } from "../house/house.ts";
 import {
+  type DesignFile,
   designFileSchema,
   electricalFileSchema,
   floorSchema,
   houseFileSchema,
-  type RoomDesign,
 } from "../house/schema.ts";
 
 z.config(z.locales.de());
@@ -63,7 +63,7 @@ export async function loadHouse(houseDir: string): Promise<LoadedHouse> {
 }
 
 /** Changes whenever the content of a design changes, but not with comments or formatting. */
-export function revisionOf(design: RoomDesign): string {
+export function revisionOf(design: DesignFile): string {
   return createHash("sha256").update(JSON.stringify(design)).digest("hex").slice(0, 16);
 }
 

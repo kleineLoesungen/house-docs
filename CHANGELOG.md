@@ -15,6 +15,7 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Raumverteiler mit Klemmen, Leitungen von Verteiler zu Verteiler.
 - Lagen als „geschätzt“ kennzeichnen und Höhen offen lassen.
 - Einrichten in der App: Möbel ziehen, drehen und bemaßen, Wände und Böden mit Farbe, Streifen oder eigenen Bildern gestalten, mit Rückgängig und Speichern in die Dateien.
+- Varianten je Raum: Ideen festhalten, vergleichen, aktiv setzen und verwerfen.
 - Maße beim Anklicken: Abstände von Steckdosen, Leuchten, Verteilern und Möbeln, dazu Größe und Öffnungen jeder Wand.
 - Eigene Objekte aus Bauteilen, dazu Wandbrett, Hängeschrank und Küchenzeile.
 - Musterhaus als Vorlage.

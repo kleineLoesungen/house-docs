@@ -172,6 +172,20 @@ export const UI = {
     kitchen_unit: "Küchenzeile",
     custom: "Eigenes Objekt",
   },
+  variants: {
+    heading: "Varianten",
+    activeName: "Standard",
+    newName: (number: number) => `Variante ${number}`,
+    active: (name: string) => `${name} · aktiv`,
+    name: "Name der gezeigten Variante",
+    add: "Als neue Variante",
+    activate: "Aktiv setzen",
+    revert: "Änderungen verwerfen",
+    remove: "Variante verwerfen",
+    addHint:
+      "„Als neue Variante“ hält fest, was du gerade siehst. Noch nicht Gespeichertes wandert dorthin, das Original bleibt.",
+    ideaHint: "Änderungen gelten nur für diese Variante. Die aktive erscheint beim Öffnen der App.",
+  },
   design: {
     start: "Einrichten",
     finish: "Fertig",
