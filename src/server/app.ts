@@ -1,9 +1,16 @@
-/** HTTP interface. Read-only: there is no request that changes a file. Described in openapi.yaml. */
+/**
+ * HTTP interface, described in openapi.yaml.
+ * Only room designs and texture images can be changed; everything else is read-only.
+ */
 import { readFile, realpath } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, sep } from "node:path";
+import { designFileSchema, type RoomDesign } from "../house/schema.ts";
+import { DesignFiles, type SaveResult } from "./designFiles.ts";
+import { HttpError, readBody, requireContentType, send, sendJson } from "./http.ts";
 import { isNotFound, loadHouse } from "./loadHouse.ts";
 import { log } from "./log.ts";
+import { isJpeg, isTextureName, saveTexture } from "./textures.ts";
 
 export interface AppOptions {
   houseDir: string;
@@ -36,45 +43,128 @@ const SECURITY_HEADERS = {
   "Cache-Control": "no-store",
 };
 
-/** An error whose status may be shown to the client. */
-class HttpError extends Error {
-  readonly status: number;
-  constructor(status: number, title: string) {
-    super(title);
-    this.status = status;
-  }
-}
+const MAX_DESIGN_BYTES = 500_000;
+const MAX_TEXTURE_BYTES = 10_000_000;
 
 export function createApp(options: AppOptions): Server {
+  const designFiles = new DesignFiles(options.houseDir);
   return createServer((request, response) => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
-    respond(options, request, response).catch((cause) => sendError(request, response, cause));
+    respond(options, designFiles, request, response).catch((cause) =>
+      sendError(request, response, cause),
+    );
   });
 }
 
 async function respond(
   options: AppOptions,
+  designFiles: DesignFiles,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
   // Container health checks call by IP address; the answer contains nothing private.
-  if (request.url === "/health") return send(response, "application/json", '{"status":"ok"}');
+  if (request.url === "/health") return sendJson(response, { status: "ok" });
   rejectForeignHost(options.allowedHosts, request);
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    response.setHeader("Allow", "GET, HEAD");
-    throw new HttpError(405, "Method not allowed");
-  }
 
   const path = decodePath(request.url ?? "/");
-  if (path === "/api/v1/house") {
-    const loaded = await loadHouse(options.houseDir);
-    return send(response, "application/json", JSON.stringify(loaded));
+  const designRoom = path.match(/^\/api\/v1\/designs\/([^/]+)$/)?.[1];
+  if (designRoom !== undefined) {
+    requireMethod(request, response, ["PUT"]);
+    return putDesign(designFiles, designRoom, request, response);
   }
+  const textureName = path.match(/^\/api\/v1\/textures\/([^/]+)$/)?.[1];
+  if (textureName !== undefined) {
+    requireMethod(request, response, ["PUT"]);
+    return putTexture(options.houseDir, textureName, request, response);
+  }
+
+  requireMethod(request, response, ["GET", "HEAD"]);
+  if (path === "/api/v1/house") return sendJson(response, await loadHouse(options.houseDir));
   if (path.startsWith("/files/")) {
     const file = path.slice("/files/".length);
     return sendFile(response, join(options.houseDir, "assets"), file, IMAGE_TYPES);
   }
   return sendFile(response, options.webDir, path === "/" ? "index.html" : path, PAGE_TYPES);
+}
+
+async function putDesign(
+  designFiles: DesignFiles,
+  roomId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  rejectForeignSite(request);
+  requireContentType(request, "application/json");
+  const expectedRevision = request.headers["if-match"]?.replaceAll('"', "");
+  if (!expectedRevision) throw new HttpError(428, "Header If-Match with the revision is required");
+
+  const design = parseDesign(await readBody(request, MAX_DESIGN_BYTES));
+  if (design.room !== roomId) throw new HttpError(400, "Room in path and content differ");
+  const result = await designFiles.save(design, expectedRevision);
+  if (result.status !== "saved") throw saveError(result);
+  log("info", "Design saved", { room: roomId });
+  sendJson(response, { revision: result.revision });
+}
+
+function parseDesign(body: Buffer): RoomDesign {
+  let content: unknown;
+  try {
+    content = JSON.parse(body.toString("utf8"));
+  } catch {
+    throw new HttpError(400, "Content is not valid JSON");
+  }
+  const result = designFileSchema.safeParse(content);
+  if (!result.success) throw new HttpError(400, "Content does not match the design format");
+  return result.data;
+}
+
+function saveError({ status }: Exclude<SaveResult, { status: "saved" }>): HttpError {
+  switch (status) {
+    case "unknown_room":
+      return new HttpError(404, "Unknown room");
+    case "house_invalid":
+      return new HttpError(409, "House files contain errors");
+    case "outdated":
+      return new HttpError(412, "Design was changed in the meantime");
+  }
+}
+
+async function putTexture(
+  houseDir: string,
+  name: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  rejectForeignSite(request);
+  requireContentType(request, "image/jpeg");
+  if (!isTextureName(name)) throw new HttpError(400, "File name not allowed");
+  const bytes = await readBody(request, MAX_TEXTURE_BYTES);
+  if (!isJpeg(bytes)) throw new HttpError(400, "Content is not a JPEG image");
+
+  const result = await saveTexture(houseDir, name, bytes);
+  if (result.status === "exists") throw new HttpError(409, "An image with this name exists");
+  log("info", "Texture saved", { file: result.file });
+  response.statusCode = 201;
+  sendJson(response, { file: result.file });
+}
+
+function requireMethod(
+  request: IncomingMessage,
+  response: ServerResponse,
+  allowed: string[],
+): void {
+  if (allowed.includes(request.method ?? "")) return;
+  response.setHeader("Allow", allowed.join(", "));
+  throw new HttpError(405, "Method not allowed");
+}
+
+/**
+ * Protects changes against requests from other websites (CSRF). Browsers already have to ask
+ * before a cross-site PUT, and this server never agrees. The header check is a second barrier.
+ */
+function rejectForeignSite(request: IncomingMessage): void {
+  const site = request.headers["sec-fetch-site"];
+  if (site !== undefined && site !== "same-origin") throw new HttpError(403, "Foreign website");
 }
 
 /**
@@ -114,18 +204,15 @@ async function sendFile(
   }
 }
 
-function send(response: ServerResponse, contentType: string, body: string | Buffer): void {
-  response.setHeader("Content-Type", contentType);
-  // For HEAD requests Node sends the headers and drops the body.
-  response.end(body);
-}
-
 /** Problem Details (RFC 9457). Internal causes are logged, never sent. */
 function sendError(request: IncomingMessage, response: ServerResponse, cause: unknown): void {
   const status = cause instanceof HttpError ? cause.status : 500;
   const title = cause instanceof HttpError ? cause.message : "Internal server error";
-  if (status === 421) log("warn", "Rejected host", { host: request.headers.host });
+  const isRefused = status === 403 || status === 421;
+  if (isRefused) log("warn", "Request refused", { status, host: request.headers.host });
   if (status === 500) log("error", "Request failed", { url: request.url, cause: String(cause) });
   response.statusCode = status;
+  // The rest of an oversized upload is not read, so this connection cannot be used again.
+  if (status === 413) response.setHeader("Connection", "close");
   send(response, "application/problem+json", JSON.stringify({ title, status }));
 }

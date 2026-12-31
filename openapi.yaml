@@ -3,7 +3,7 @@ info:
   title: house-docs
   version: 0.1.0
   description: >
-    Read-only access to the house files. Field meanings are documented in docs/dateiformat.md.
+    Access to the house files. Only room designs and texture images can be changed. Field meanings are documented in docs/dateiformat.md.
     The app has no login of its own; a reverse proxy is expected to protect it.
   license: { name: GPL-3.0-only, identifier: GPL-3.0-only }
 servers:
@@ -23,6 +23,8 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LoadedHouse" }
               example:
+                revisions: {}
+                textures: []
                 issues:
                   - severity: error
                     code: invalid_file
@@ -30,6 +32,81 @@ paths:
                     detail: "height: Ungültige Eingabe"
         "421": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
+  /api/v1/designs/{room}:
+    put:
+      operationId: saveDesign
+      summary: Replaces the design of a room and writes its file
+      parameters:
+        - name: room
+          in: path
+          required: true
+          schema: { type: string }
+          example: kitchen
+        - name: If-Match
+          in: header
+          required: true
+          description: Revision on which the change is based, or "new" for a room without design file
+          schema: { type: string }
+          example: '"4b1f0c7a9e22d3f6"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Design" }
+            example:
+              room: kitchen
+              walls: { default: { type: paint, color: "#eef0ea" } }
+              furniture: [{ type: table, position: [200, 150], size: [160, 90, 75] }]
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision]
+                properties: { revision: { type: string } }
+              example: { revision: 9d0c51aa7be01c34 }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "421": { $ref: "#/components/responses/Problem" }
+        "428": { $ref: "#/components/responses/Problem" }
+  /api/v1/textures/{name}:
+    put:
+      operationId: saveTexture
+      summary: Stores a new wallpaper or flooring image; existing images are never replaced
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,59}\\.jpg$" }
+          example: wallpaper.jpg
+      requestBody:
+        required: true
+        description: JPEG image, at most 10 MB
+        content:
+          image/jpeg: {}
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [file]
+                properties: { file: { type: string } }
+              example: { file: textures/wallpaper.jpg }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "421": { $ref: "#/components/responses/Problem" }
   /files/{path}:
     get:
       operationId: getImage
@@ -79,9 +156,17 @@ components:
   schemas:
     LoadedHouse:
       type: object
-      required: [issues]
+      required: [issues, revisions, textures]
       properties:
         house: { $ref: "#/components/schemas/House" }
+        revisions:
+          type: object
+          description: Revision per room that has a design file
+          additionalProperties: { type: string }
+        textures:
+          type: array
+          description: Images below assets/textures/
+          items: { type: string }
         issues:
           type: array
           items: { $ref: "#/components/schemas/Issue" }
@@ -98,13 +183,16 @@ components:
           description: All devices, including those mounted inside panels
           items: { $ref: "#/components/schemas/Entry" }
         cables: { type: array, items: { $ref: "#/components/schemas/Entry" } }
-        designs:
-          type: array
-          items:
-            type: object
-            required: [room]
-            properties: { room: { type: string } }
-            additionalProperties: true
+        designs: { type: array, items: { $ref: "#/components/schemas/Design" } }
+    Design:
+      type: object
+      description: Fields as in design/*.yaml, see docs/dateiformat.md. Unknown fields are refused.
+      required: [room]
+      properties:
+        room: { type: string }
+        floor: { type: object }
+        walls: { type: object }
+        furniture: { type: array, items: { type: object } }
     Entry:
       type: object
       description: Fields as in the YAML files, see docs/dateiformat.md

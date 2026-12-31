@@ -194,7 +194,7 @@ furniture:
 - **Tapete:** `width` und `height` geben an, wie groß das Bild auf der Wand ist; danach wiederholt es sich.
 - **Streifen** wiederholen sich ab der linken Ecke bzw. ab dem Boden. Ein gestrichener Sockel entsteht, wenn die Breiten zusammen die Raumhöhe ergeben (110 + 140 bei 250).
 - **Farben** immer in Anführungszeichen, sonst liest YAML das `#` als Kommentar.
-- **Möbel:** `position` ist die Mitte ab der ersten Raumecke, `size` ist Breite, Tiefe, Höhe. Bei `rotation: 0` zeigt die Vorderseite auf dem Plan nach unten, positive Werte drehen im Uhrzeigersinn. `lift` hebt das Möbel an, z. B. für Hängeschränke.
+- **Möbel:** `position` ist die Mitte ab der ersten Raumecke, `size` ist Breite, Tiefe, Höhe. Bei `rotation: 0` zeigt die Vorderseite auf dem Plan nach unten, positive Werte drehen im Uhrzeigersinn. `lift` hebt das Möbel an, z. B. für Hängeschränke. `locked: true` schützt feste Teile wie Treppen davor, in der App versehentlich verschoben zu werden.
 - Möbeltypen: `box`, `sofa`, `bed`, `table`, `chair`, `cabinet`, `shelf`, `rug`, `tv`, `lamp`, `plant`, `stairs`
 
 ## Prüfung

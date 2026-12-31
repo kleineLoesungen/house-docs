@@ -56,6 +56,7 @@ test("the visitor enters inside the room and not on furniture", () => {
     size: [100, 100, 200],
     rotation: 0,
     lift: 0,
+    locked: false,
   };
   const empty = findStandpoint(room, []);
   const furnished = findStandpoint(room, [wardrobe]);

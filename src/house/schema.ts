@@ -170,7 +170,10 @@ const finishSchema = z.discriminatedUnion("type", [
     type: z.literal("stripes"),
     direction: z.enum(["vertical", "horizontal"]),
     /** Repeats from the left corner (vertical) or from the floor (horizontal). */
-    stripes: z.array(z.strictObject({ color, width: length })).min(1),
+    stripes: z
+      .array(z.strictObject({ color, width: length }))
+      .min(1)
+      .max(20),
   }),
   z.strictObject({ type: z.literal("image"), file: assetPath, width: length, height: length }),
 ]);
@@ -192,7 +195,7 @@ export const FURNITURE_TYPES = [
 
 const furnitureSchema = z.strictObject({
   type: z.enum(FURNITURE_TYPES),
-  name: z.string().optional(),
+  name: z.string().max(100).optional(),
   /** Centre of the piece, measured from the first corner of the room. */
   position: planPoint,
   /** Width, depth, height. */
@@ -202,6 +205,8 @@ const furnitureSchema = z.strictObject({
   /** Height of the underside above the floor, for example for wall cabinets. */
   lift: distance.default(0),
   color: color.optional(),
+  /** Protects fixed parts such as stairs from being moved by accident in the page. */
+  locked: z.boolean().default(false),
 });
 
 export const designFileSchema = z.strictObject({
@@ -209,7 +214,7 @@ export const designFileSchema = z.strictObject({
   floor: finishSchema.optional(),
   /** "default" applies to every wall without its own entry. */
   walls: z.record(z.union([z.literal("default"), wallLetter]), finishSchema.optional()).default({}),
-  furniture: z.array(furnitureSchema).default([]),
+  furniture: z.array(furnitureSchema).max(200).default([]),
 });
 
 export type PlanPoint = z.infer<typeof planPoint>;
@@ -223,6 +228,7 @@ export type ElectricalFile = z.infer<typeof electricalFileSchema>;
 export type Panel = Omit<z.infer<typeof panelSchema>, "devices">;
 export type Cable = z.infer<typeof cableSchema>;
 export type Finish = z.infer<typeof finishSchema>;
+export type FurnitureType = (typeof FURNITURE_TYPES)[number];
 export type Furniture = z.infer<typeof furnitureSchema>;
 export type RoomDesign = z.infer<typeof designFileSchema>;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
