@@ -1,6 +1,6 @@
 # house-docs
 
-Dokumentiert ein Haus aus einfachen Textdateien: Stromkette vom Hausanschluss bis zur Steckdose, Räume in 3D, Möbel und Wandgestaltung. Die App zeigt nur an; geändert wird ausschließlich in den Dateien.
+Dokumentiert ein Haus aus einfachen Textdateien: Stromkette vom Hausanschluss bis zur Steckdose, Räume in 3D, Möbel und Wandgestaltung. Möbel, Wände und Böden richtest du in der App ein; Grundriss und Elektrik änderst du nur in den Dateien.
 
 > **Dieses Repo ist öffentlich. Echte Hausdaten gehören nicht hinein.** Sie liegen im Ordner `house/`, den Git ignoriert.
 
@@ -27,6 +27,14 @@ npm start                 # nach Änderungen genügt es, die Seite neu zu laden
 Wie die Dateien aufgebaut sind, steht in [docs/dateiformat.md](docs/dateiformat.md).
 
 Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eigenes Git-Repo sein (`git init house`), das du nur privat sicherst.
+
+## Einrichten
+
+Unter „Räume“ auf **Einrichten** klicken:
+
+- **Möbel:** hinzufügen, mit Maus oder Finger ziehen, drehen und auf die Maße deiner Möbel bringen. Nahe an der Wand rasten sie bündig ein. „Fixiert“ schützt feste Teile wie Treppen.
+- **Wand und Boden:** Fläche anklicken, dann Farbe, Streifen oder Bild wählen. Eigene Fotos werden verkleinert und ohne Aufnahmeort gespeichert.
+- **Speichern** schreibt in `design/` und `assets/textures/`. Kommentare am Dateianfang bleiben, weiter unten stehende gehen verloren.
 
 ## Konfiguration
 

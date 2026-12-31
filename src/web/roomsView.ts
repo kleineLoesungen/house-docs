@@ -1,7 +1,13 @@
 /** The 3D view with its controls: storey, room, layers and viewing angle. */
+import { placePiece, withPiece } from "../house/design.ts";
+import { fromFirstCorner } from "../house/geometry.ts";
 import { findRoom, type House } from "../house/house.ts";
 import type { Floor, Room } from "../house/schema.ts";
 import { UI } from "../texts/de.ts";
+import { putDesign } from "./design/api.ts";
+import { DesignPanel } from "./design/designPanel.ts";
+import { DesignStore } from "./design/designStore.ts";
+import type { Selection } from "./design/selection.ts";
 import { button, choiceButtons, element } from "./dom.ts";
 import { renderSearch } from "./panels/search.ts";
 import type { Highlight } from "./scene/electrical.ts";
@@ -17,14 +23,53 @@ export interface RoomsView {
   setHighlights(highlights: ReadonlyMap<string, Highlight>): void;
 }
 
+export interface DesignData {
+  revisions: Record<string, string>;
+  textures: string[];
+}
+
 export function createRoomsView(
   house: House,
+  { revisions, textures }: DesignData,
   onSelect: (id: string | undefined) => void,
 ): RoomsView {
   const stage = element("div", "stage");
   const scene = createScene(stage, house, {
     onSelect,
     onEnterRoom: (roomId) => showRoom(roomId, "inside"),
+    onPick: (roomId, picked) => {
+      room = findRoom(house, roomId)?.room;
+      selection = picked;
+      showSelection();
+      renderRoomList();
+    },
+    onDrag: ({ room: ownRoom, index, piece }, [x, y], dragKey) => {
+      const [originX, originY] = fromFirstCorner(ownRoom, [0, 0]);
+      const position = placePiece(ownRoom, piece, [x - originX, y - originY]);
+      if (!position) return;
+      const design = store.get(ownRoom.id);
+      store.change(withPiece(design, index, { ...piece, position }), dragKey);
+    },
+  });
+  const store = new DesignStore(house.designs, revisions, putDesign);
+  let selection: Selection | undefined;
+  let isArranging = false;
+  const designPanel = new DesignPanel({
+    store,
+    textures,
+    onSelect: (chosen) => {
+      selection = chosen;
+      showSelection();
+    },
+    spotInView: (shownRoom) => scene?.spotInView(shownRoom),
+  });
+  store.onChange((design) => {
+    scene?.showDesign(design);
+    if (design.room === room?.id) scene?.showSelection(room, isArranging ? selection : undefined);
+  });
+  window.addEventListener("beforeunload", (event) => {
+    // Makes the browser ask before unsaved changes are lost.
+    if (store.hasUnsavedChanges) event.preventDefault();
   });
   let floor = house.floors[0];
   let room: Room | undefined;
@@ -46,10 +91,12 @@ export function createRoomsView(
     },
   );
   const roomList = element("div", "list");
+  const arrangeButton = button(UI.design.start, () => setArranging(!isArranging), "arrange");
 
   function show(nextFloor: Floor, chosenRoom: Room | undefined, nextView: View): void {
     // Without a chosen room, "inside" starts in the first one.
     const nextRoom = chosenRoom ?? (nextView === "inside" ? nextFloor.rooms[0] : undefined);
+    if (nextRoom !== room) selection = undefined;
     floor = nextFloor;
     room = nextRoom;
     view = nextRoom ? nextView : fromOutside(nextView);
@@ -58,17 +105,48 @@ export function createRoomsView(
     else scene?.frame(nextRoom?.corners ?? nextFloor.outline, fromOutside(view));
     floorButtons.setActive(nextFloor);
     viewButtons.setActive(view);
-    hint.textContent = view === "inside" ? UI.walkingHint : UI.overviewHint;
+    showHint();
+    showSelection();
+    renderRoomList();
+  }
+
+  function renderRoomList(): void {
+    if (!floor) return;
+    const shownFloor = floor;
     roomList.replaceChildren(
-      roomButton(UI.wholeFloor, nextRoom === undefined, () =>
-        show(nextFloor, undefined, fromOutside(view)),
+      roomButton(UI.wholeFloor, room === undefined, () =>
+        show(shownFloor, undefined, fromOutside(view)),
       ),
-      ...nextFloor.rooms.map((candidate) =>
-        roomButton(candidate.name, candidate === nextRoom, () =>
-          show(nextFloor, candidate, "inside"),
+      ...shownFloor.rooms.map((candidate) =>
+        roomButton(candidate.name, candidate === room, () =>
+          // While arranging, the chosen view stays, for example the one from above.
+          show(shownFloor, candidate, isArranging ? view : "inside"),
         ),
       ),
     );
+  }
+
+  function showHint(): void {
+    const viewHint = view === "inside" ? UI.walkingHint : UI.overviewHint;
+    hint.textContent = isArranging ? UI.design.hint : viewHint;
+  }
+
+  function showSelection(): void {
+    designPanel.show(room, selection);
+    scene?.showSelection(room, isArranging ? selection : undefined);
+  }
+
+  function setArranging(isOn: boolean): void {
+    isArranging = isOn;
+    selection = undefined;
+    scene?.setArranging(isOn);
+    arrangeButton.textContent = isOn ? UI.design.finish : UI.design.start;
+    node.classList.toggle("is-arranging", isOn);
+    designPanel.node.hidden = !isOn;
+    showHint();
+    showSelection();
+    // The details of a device would take the space of the design panel.
+    if (isOn) onSelect(undefined);
   }
 
   function showRoom(roomId: string, nextView: View): void {
@@ -76,7 +154,7 @@ export function createRoomsView(
     if (found) show(found.floor, found.room, nextView);
   }
 
-  stage.append(viewButtons.node, hint);
+  stage.append(viewButtons.node, arrangeButton, hint);
   const controls = element(
     "div",
     "controls",
@@ -85,10 +163,12 @@ export function createRoomsView(
     element("section", "", element("h3", "", UI.roomsHeading), roomList),
     renderLayerSwitches((layer, isVisible) => scene?.setLayerVisible(layer, isVisible)),
   );
+  const node = element("div", "rooms", controls, stage, designPanel.node);
   if (floor) show(floor, undefined, view);
+  setArranging(false);
 
   return {
-    node: element("div", "rooms", controls, stage),
+    node,
     // From above, the selected device and its cables are easier to find than at eye level.
     showRoom: (roomId) => showRoom(roomId, fromOutside(view)),
     setHighlights: (highlights) => scene?.setHighlights(highlights),

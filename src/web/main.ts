@@ -7,7 +7,7 @@ import { choiceButtons, element } from "./dom.ts";
 import { renderDetails } from "./panels/details.ts";
 import { renderElectrical } from "./panels/electrical.ts";
 import { renderIssues } from "./panels/issues.ts";
-import { createRoomsView } from "./roomsView.ts";
+import { createRoomsView, type DesignData } from "./roomsView.ts";
 import type { Highlight } from "./scene/electrical.ts";
 
 type ViewName = keyof typeof UI.views;
@@ -21,8 +21,8 @@ await start(app);
 async function start(host: HTMLElement): Promise<void> {
   host.replaceChildren(element("p", "message", UI.loading));
   try {
-    const { house, issues } = await fetchHouse();
-    if (house) showHouse(host, house, issues);
+    const { house, issues, ...designData } = await fetchHouse();
+    if (house) showHouse(host, house, issues, designData);
     else showBrokenFiles(host, issues);
   } catch (cause) {
     console.error("Loading the house failed", cause);
@@ -31,7 +31,7 @@ async function start(host: HTMLElement): Promise<void> {
 }
 
 /** The answer comes from our own server, which has already checked it against the schema. */
-async function fetchHouse(): Promise<{ house?: House; issues: Issue[] }> {
+async function fetchHouse(): Promise<{ house?: House; issues: Issue[] } & DesignData> {
   const response = await fetch("/api/v1/house");
   if (!response.ok) throw new Error(`Server answered ${response.status}`);
   return response.json();
@@ -46,12 +46,12 @@ function showBrokenFiles(host: HTMLElement, issues: Issue[]): void {
   host.replaceChildren(element("div", "", element("p", "message", UI.noHouse), list));
 }
 
-function showHouse(host: HTMLElement, house: House, issues: Issue[]): void {
+function showHouse(host: HTMLElement, house: House, issues: Issue[], designData: DesignData): void {
   document.title = house.name;
   let selectedId: string | undefined;
   let activeView: ViewName = "rooms";
 
-  const roomsView = createRoomsView(house, select);
+  const roomsView = createRoomsView(house, designData, select);
   const view = element("main", "view");
   const body = element("div", "body", view);
   const tabs = choiceButtons(

@@ -7,6 +7,7 @@ import {
   findObstacles,
   findStandpoint,
   type Obstacle,
+  spotAhead,
   stepTowards,
   walkTowards,
 } from "./walking.ts";
@@ -89,3 +90,9 @@ function walkInFrames(obstacles: Obstacle[], from: PlanPoint, to: PlanPoint): Pl
   }
   return position;
 }
+
+test("the spot ahead is in front of the visitor and never in another room", () => {
+  const room = roomWithPartition();
+  assert.deepEqual(spotAhead(room, { position: [50, 90], lookAt: [60, 90] }), [300, 90]);
+  assert.deepEqual(spotAhead(room, { position: [250, 90], lookAt: [260, 90] }), [375, 90]);
+});

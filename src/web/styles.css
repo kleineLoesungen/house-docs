@@ -56,7 +56,8 @@ ul {
   list-style: none;
 }
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -81,6 +82,21 @@ button[aria-pressed="true"] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary:enabled {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+.danger {
+  color: var(--error);
+}
+select,
+input[type="text"],
+input[type="number"],
 input[type="search"] {
   width: 100%;
   min-height: 36px;
@@ -175,6 +191,86 @@ input[type="search"] {
   left: 12px;
   bottom: 12px;
 }
+.rooms.is-arranging {
+  grid-template-columns: 230px 1fr 320px;
+}
+.arrange {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+.design {
+  overflow: auto;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+.design[hidden] {
+  display: none;
+}
+.design section + section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.field > span:first-child {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.field input[type="file"] {
+  width: 100%;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.color {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 6px;
+}
+.color input[type="color"] {
+  width: 100%;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.stripe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 38px;
+  gap: 6px;
+}
+.textures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+.texture {
+  padding: 3px;
+}
+.texture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 3px;
+}
 .hint {
   position: absolute;
   left: 12px;
@@ -221,6 +317,10 @@ input[type="search"] {
 .stack {
   display: grid;
   gap: 8px;
+}
+.design .stack {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .controls,
 .controls > *,
@@ -366,6 +466,14 @@ input[type="search"] {
   .rooms {
     height: auto;
     grid-template-columns: 1fr;
+  }
+  .rooms.is-arranging {
+    grid-template-columns: 1fr;
+  }
+  .design {
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+    order: -1;
   }
   .stage {
     height: 60dvh;

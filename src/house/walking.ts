@@ -174,3 +174,20 @@ function isOnFurniture(piece: Furniture, room: Room, point: PlanPoint): boolean 
 export function distanceBetween(a: PlanPoint, b: PlanPoint): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
+
+/** The farthest spot in front of the visitor, up to 2.5 m away, that is still in the room. */
+export function spotAhead(room: Room, { position, lookAt }: Standpoint): PlanPoint | undefined {
+  const distances = [250, 225, 200, 175, 150, 125, 100, 75, 50];
+  return distances
+    .map((distance) => stepTowards(position, farAhead(position, lookAt), distance))
+    .find((spot) => isInside(spot, room.corners));
+}
+
+/** A point in the same direction that is certainly farther away than any distance needed. */
+function farAhead(position: PlanPoint, lookAt: PlanPoint): PlanPoint {
+  const factor = 10_000 / distanceBetween(position, lookAt);
+  return [
+    position[0] + (lookAt[0] - position[0]) * factor,
+    position[1] + (lookAt[1] - position[1]) * factor,
+  ];
+}

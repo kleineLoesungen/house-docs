@@ -2,6 +2,9 @@
 import {
   CanvasTexture,
   Color,
+  type LineSegments,
+  type Material,
+  type Mesh,
   MeshLambertMaterial,
   RepeatWrapping,
   type Side,
@@ -30,6 +33,13 @@ export function finishMaterial(
   const url = `/files/${finish.file.split("/").map(encodeURIComponent).join("/")}`;
   const texture = new TextureLoader().load(url, onLoad);
   return new MeshLambertMaterial({ map: tiled(texture, finish.width, finish.height), side });
+}
+
+/** Frees graphics memory; three.js does not do that on its own. */
+export function disposeMaterial(mesh: Mesh | LineSegments): void {
+  const material = mesh.material as Material & { map?: Texture | null };
+  material.map?.dispose();
+  material.dispose();
 }
 
 /** Draws one repetition of the stripes. */

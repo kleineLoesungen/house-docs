@@ -14,5 +14,6 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Begehung: im Raum stehen, sich umsehen und durch die Türen in andere Räume laufen.
 - Raumverteiler mit Klemmen, Leitungen von Verteiler zu Verteiler.
 - Lagen als „geschätzt“ kennzeichnen und Höhen offen lassen.
+- Einrichten in der App: Möbel ziehen, drehen und bemaßen, Wände und Böden mit Farbe, Streifen oder eigenen Bildern gestalten, mit Rückgängig und Speichern in die Dateien.
 - Musterhaus als Vorlage.
 - Wände, die nicht bis zur Decke reichen, z. B. Brüstungen und Duschtrennwände.

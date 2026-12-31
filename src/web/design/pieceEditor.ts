@@ -1,0 +1,122 @@
+/** Form for one piece of furniture. */
+import type { Furniture, FurnitureType } from "../../house/schema.ts";
+import { UI } from "../../texts/de.ts";
+import { button, element } from "../dom.ts";
+import { colorInput, field, numberInput, selectInput, textInput } from "./fields.ts";
+
+const TEXTS = UI.design;
+const DEFAULT_COLOR = "#b9aa94";
+const MAX_NAME_LENGTH = 100;
+const TURN_DEGREES = 15;
+
+export interface PieceEditorOptions {
+  piece: Furniture;
+  /** @param isFormOutdated the form shows values that this change made wrong */
+  onChange: (piece: Furniture, field: string, isFormOutdated: boolean) => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+}
+
+export function pieceLabel(piece: Furniture): string {
+  return piece.name || UI.furnitureNames[piece.type];
+}
+
+// Taken from the texts, because importing the schema would bring all of zod into the page.
+export const FURNITURE_OPTIONS = Object.entries(UI.furnitureNames)
+  .map(([value, label]) => ({ value: value as FurnitureType, label }))
+  .toSorted((a, b) => a.label.localeCompare(b.label, "de"));
+
+export function renderPieceEditor(options: PieceEditorOptions): HTMLElement {
+  // Fields report one after the other while the form stays, so the latest state is kept here.
+  let current = options.piece;
+  const change = (changes: Partial<Furniture>, name: string, isFormOutdated = false): void => {
+    current = { ...current, ...changes };
+    options.onChange(current, name, isFormOutdated);
+  };
+  const turn = (degrees: number): void =>
+    change({ rotation: (current.rotation + degrees + 360) % 360 }, "rotation", true);
+
+  const { piece } = options;
+  const size = (index: 0 | 1 | 2) =>
+    numberInput({
+      value: piece.size[index],
+      min: 1,
+      onInput: (value) => {
+        const next: Furniture["size"] = [...current.size];
+        next[index] = value;
+        change({ size: next }, `size-${index}`);
+      },
+    });
+  const position = (index: 0 | 1) => {
+    const input = numberInput({
+      value: piece.position[index],
+      step: 0.5,
+      onInput: (value) => {
+        const next: Furniture["position"] = [...current.position];
+        next[index] = value;
+        change({ position: next }, `position-${index}`);
+      },
+    });
+    input.disabled = piece.locked;
+    return input;
+  };
+  const rotation = numberInput({
+    value: piece.rotation,
+    min: -360,
+    max: 360,
+    onInput: (value) => change({ rotation: value }, "rotation"),
+  });
+  const lift = numberInput({
+    value: piece.lift,
+    min: 0,
+    onInput: (value) => change({ lift: value }, "lift"),
+  });
+  const locked = element("input", "");
+  locked.type = "checkbox";
+  locked.checked = piece.locked;
+  locked.addEventListener("change", () => change({ locked: locked.checked }, "locked", true));
+
+  return element(
+    "div",
+    "stack",
+    field(
+      TEXTS.type,
+      selectInput(FURNITURE_OPTIONS, piece.type, (type) => change({ type }, "type")),
+    ),
+    field(
+      TEXTS.name,
+      textInput(piece.name ?? "", MAX_NAME_LENGTH, (name) =>
+        change({ name: name || undefined }, "name"),
+      ),
+    ),
+    element(
+      "div",
+      "fields",
+      field(TEXTS.width, size(0)),
+      field(TEXTS.depth, size(1)),
+      field(TEXTS.height, size(2)),
+      field(TEXTS.right, position(0)),
+      field(TEXTS.down, position(1)),
+      field(TEXTS.lift, lift),
+    ),
+    field(TEXTS.rotation, rotation),
+    element(
+      "div",
+      "group",
+      button(TEXTS.turnLeft, () => turn(-TURN_DEGREES)),
+      button(TEXTS.turnRight, () => turn(TURN_DEGREES)),
+      button(TEXTS.quarterTurn, () => turn(90)),
+    ),
+    field(
+      TEXTS.color,
+      colorInput(piece.color ?? DEFAULT_COLOR, TEXTS.color, (color) => change({ color }, "color")),
+    ),
+    element("label", "check", locked, TEXTS.locked),
+    element(
+      "div",
+      "group",
+      button(TEXTS.duplicate, options.onDuplicate),
+      button(TEXTS.remove, options.onRemove, "danger"),
+    ),
+  );
+}

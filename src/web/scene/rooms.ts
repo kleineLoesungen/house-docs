@@ -31,7 +31,7 @@ import {
   wallsOf,
 } from "../../house/geometry.ts";
 import type { Finish, Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
-import { finishMaterial } from "./materials.ts";
+import { disposeMaterial, finishMaterial } from "./materials.ts";
 
 const DEFAULT_WALL: Finish = { type: "paint", color: "#f2f1ec" };
 const DEFAULT_FLOOR: Finish = { type: "paint", color: "#c8c2b6" };
@@ -46,34 +46,71 @@ export interface StoreyModel {
   walls: Mesh[];
   /** Floor surfaces with the id of their room, used to walk to a clicked spot. */
   floors: Map<Mesh, string>;
+  /** All walls and floors that can have a finish. */
+  surfaces: Map<Mesh, Surface>;
+}
+
+export interface Surface {
+  roomId: string;
+  /** "floor" or the letter of the wall */
+  surface: string;
+}
+
+/** Gives the walls and the floor of one room new materials. */
+export function applyDesign(
+  surfaces: ReadonlyMap<Mesh, Surface>,
+  design: RoomDesign,
+  onLoad: () => void,
+): void {
+  for (const [mesh, { roomId, surface }] of surfaces) {
+    if (roomId !== design.room) continue;
+    disposeMaterial(mesh);
+    mesh.material = surfaceMaterial(design, surface, onLoad);
+  }
+}
+
+function surfaceMaterial(
+  design: RoomDesign | undefined,
+  surface: string,
+  onLoad: () => void,
+): MeshLambertMaterial {
+  if (surface === "floor") return finishMaterial(design?.floor ?? DEFAULT_FLOOR, BackSide, onLoad);
+  return finishMaterial(finishOf(design, surface), FrontSide, onLoad);
 }
 
 export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => void): StoreyModel {
   const group = new Group();
   const walls: Mesh[] = [];
   const floors = new Map<Mesh, string>();
+  const surfaces = new Map<Mesh, Surface>();
   const openings = floor.openings
     .map((opening) => resolveOpening(floor, opening))
     .filter((opening) => opening !== undefined);
 
   for (const room of floor.rooms) {
     const design = designs.find((candidate) => candidate.room === room.id);
-    floors.set(buildFloorSurface(room, design?.floor ?? DEFAULT_FLOOR, onLoad), room.id);
+    const addWall = (wall: Wall, parts: Rect[]): void => {
+      const material = surfaceMaterial(design, wall.letter, onLoad);
+      const mesh = new Mesh(wallGeometry(wall, parts), material);
+      walls.push(mesh);
+      surfaces.set(mesh, { roomId: room.id, surface: wall.letter });
+    };
+    const floorSurface = buildFloorSurface(room, surfaceMaterial(design, "floor", onLoad));
+    floors.set(floorSurface, room.id);
+    surfaces.set(floorSurface, { roomId: room.id, surface: "floor" });
     group.add(buildCeiling(room, floor.height));
     for (const wall of wallsOf(room.corners)) {
-      const finish = finishOf(design, wall.letter);
       const parts = cutHoles(
         wall.length,
         wallHeight(floor, room, wall.letter),
         holesInWall(openings, room.id, wall.letter),
       );
-      const material = finishMaterial(finish, FrontSide, onLoad);
-      walls.push(new Mesh(wallGeometry(wall, parts), material));
+      addWall(wall, parts);
     }
-    walls.push(...buildSurfacesAboveLowWalls(floor, room, design, onLoad));
+    for (const { wall, part } of surfacesAboveLowWalls(floor, room)) addWall(wall, [part]);
   }
   group.add(...floors.keys(), ...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
-  return { group, walls, floors };
+  return { group, walls, floors, surfaces };
 }
 
 function finishOf(design: RoomDesign | undefined, letter: string): Finish {
@@ -81,27 +118,18 @@ function finishOf(design: RoomDesign | undefined, letter: string): Finish {
 }
 
 /** Without these, the full wall would have a gap between each low wall and the ceiling. */
-function buildSurfacesAboveLowWalls(
-  floor: Floor,
-  room: Room,
-  design: RoomDesign | undefined,
-  onLoad: () => void,
-): Mesh[] {
+function surfacesAboveLowWalls(floor: Floor, room: Room): { wall: Wall; part: Rect }[] {
   return room.low_walls.flatMap((lowWall) => {
     const wall = wallBehindLowWall(room, lowWall);
     if (!wall) return [];
     const { height } = lowWall;
     const part = { x: 0, y: height, width: wall.length, height: floor.height - height };
-    const material = finishMaterial(finishOf(design, wall.letter), FrontSide, onLoad);
-    return [new Mesh(wallGeometry(wall, [part]), material)];
+    return [{ wall, part }];
   });
 }
 
-function buildFloorSurface(room: Room, finish: Finish, onLoad: () => void): Mesh {
-  const surface = new Mesh(
-    new ShapeGeometry(shapeOf(room.corners)),
-    finishMaterial(finish, BackSide, onLoad),
-  );
+function buildFloorSurface(room: Room, material: MeshLambertMaterial): Mesh {
+  const surface = new Mesh(new ShapeGeometry(shapeOf(room.corners)), material);
   // Turns plan coordinates (x, y) into the horizontal plane (x, z).
   surface.rotation.x = Math.PI / 2;
   return surface;

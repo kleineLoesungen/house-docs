@@ -71,6 +71,11 @@ export class WalkControls {
     return this.#position;
   }
 
+  get standpoint(): Standpoint {
+    const [x, y] = this.#position;
+    return { position: this.#position, lookAt: [x - Math.sin(this.#yaw), y - Math.cos(this.#yaw)] };
+  }
+
   get isMoving(): boolean {
     return this.#isActive && (this.#pressed.size > 0 || this.#target !== undefined);
   }
@@ -209,7 +214,8 @@ export class WalkControls {
 
   /** Not while typing, not with shortcuts such as Ctrl+S, and not while another view is open. */
   #acceptsKeys(event: KeyboardEvent): boolean {
-    const isTyping = event.target instanceof HTMLInputElement && event.target.type === "search";
+    const isTyping =
+      event.target instanceof Element && event.target.matches("input:not([type=checkbox]), select");
     const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
     return this.#isActive && this.#canvas.isConnected && !isTyping && !isShortcut;
   }
