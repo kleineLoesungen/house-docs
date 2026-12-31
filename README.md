@@ -41,15 +41,15 @@ Umgebungsvariablen oder `.env`, Vorlage in `.env.example`:
 
 ## Aufbau
 
-| Ordner                 | Inhalt                                                    |
-| ---------------------- | --------------------------------------------------------- |
-| `src/house/`           | Fachlogik: Dateiformat, Geometrie, Stromkette, Prüfregeln |
-| `src/server/`          | liest die Dateien und liefert sie aus (nur lesend)        |
-| `src/web/`             | Oberfläche und 3D-Ansicht                                 |
-| `src/texts/`           | alle deutschen Texte                                      |
-| `examples/demo-house/` | erfundenes Musterhaus                                     |
-| `docs/`                | Dateiformat und Architektur-Entscheidungen                |
-| `site/`                | Produktseite                                              |
+| Ordner                 | Inhalt                                                              |
+| ---------------------- | ------------------------------------------------------------------- |
+| `src/house/`           | Fachlogik: Dateiformat, Geometrie, Stromkette, Prüfregeln           |
+| `src/server/`          | liest die Dateien und liefert sie aus ; schreibt nur die Gestaltung |
+| `src/web/`             | Oberfläche und 3D-Ansicht                                           |
+| `src/texts/`           | alle deutschen Texte                                                |
+| `examples/demo-house/` | erfundenes Musterhaus                                               |
+| `docs/`                | Dateiformat und Architektur-Entscheidungen                          |
+| `site/`                | Produktseite                                                        |
 
 Zum Entwickeln `npm start` und in einem zweiten Terminal `npm run dev` starten.
 
@@ -58,6 +58,8 @@ Zum Entwickeln `npm start` und in einem zweiten Terminal `npm run dev` starten.
 ```bash
 HOUSE_DIR=/pfad/zu/house ALLOWED_HOSTS=haus.example.internal docker compose up -d --build
 ```
+
+Der Container läuft als Nutzer 1000 und braucht Schreibrecht auf `design/` und `assets/textures/` im Hausordner; beide Ordner müssen vorhanden sein. Alles andere ist nur lesbar eingehängt.
 
 Der Container ist nur auf dem Server selbst erreichbar und **hat keine eigene Anmeldung**. Für den Zugriff aus dem Heimnetz oder per VPN gehört ein Reverse-Proxy davor, der TLS und Anmeldung übernimmt. Beispiel für Caddy auf demselben Server:
 

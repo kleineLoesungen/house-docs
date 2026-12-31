@@ -7,7 +7,10 @@ services:
     environment:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
     volumes:
+      # Only these two folders are writable; floor plans and electrical files stay read-only.
       - ${HOUSE_DIR:-./examples/demo-house}:/house:ro
+      - ${HOUSE_DIR:-./examples/demo-house}/design:/house/design
+      - ${HOUSE_DIR:-./examples/demo-house}/assets/textures:/house/assets/textures
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

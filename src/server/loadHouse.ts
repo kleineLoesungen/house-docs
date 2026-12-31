@@ -1,4 +1,5 @@
-/** Reads the YAML files of a house folder. Never writes. */
+/** Reads the YAML files of a house folder. Writing happens only in designFiles.ts and textures.ts. */
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { parse } from "yaml";
@@ -10,6 +11,7 @@ import {
   electricalFileSchema,
   floorSchema,
   houseFileSchema,
+  type RoomDesign,
 } from "../house/schema.ts";
 
 z.config(z.locales.de());
@@ -18,6 +20,10 @@ export interface LoadedHouse {
   /** Missing when a file could not be read; showing half a house would be misleading. */
   house?: House;
   issues: Issue[];
+  /** Per room with a design file, see `revisionOf`. */
+  revisions: Record<string, string>;
+  /** Images that can be used as wallpaper or flooring, as paths below `assets/`. */
+  textures: string[];
 }
 
 /**
@@ -43,15 +49,25 @@ export async function loadHouse(houseDir: string): Promise<LoadedHouse> {
   const floors = await readAll("floors", floorSchema);
   const electrical = await readAll("electrical", electricalFileSchema);
   const designs = await readAll("design", designFileSchema);
-  if (!houseFile || issues.length > 0) return { issues };
+  if (!houseFile || issues.length > 0) return { issues, revisions: {}, textures: [] };
 
   const house = assembleHouse({ house: houseFile, floors, electrical, designs });
   const assets = await listFiles(houseDir, "assets");
-  const assetPaths = new Set(assets.map((file) => file.slice("assets/".length)));
-  return { house, issues: checkHouse(house, assetPaths) };
+  const assetPaths = assets.map((file) => file.slice("assets/".length));
+  return {
+    house,
+    issues: checkHouse(house, new Set(assetPaths)),
+    revisions: Object.fromEntries(designs.map((design) => [design.room, revisionOf(design)])),
+    textures: assetPaths.filter((path) => /^textures\/.*\.(png|jpe?g|webp)$/i.test(path)),
+  };
 }
 
-async function readYaml<T>(
+/** Changes whenever the content of a design changes, but not with comments or formatting. */
+export function revisionOf(design: RoomDesign): string {
+  return createHash("sha256").update(JSON.stringify(design)).digest("hex").slice(0, 16);
+}
+
+export async function readYaml<T>(
   houseDir: string,
   file: string,
   schema: z.ZodType<T>,
@@ -83,7 +99,7 @@ function describeFormatError(cause: unknown): string {
 }
 
 /** Files of a subfolder with "/" as separator, sorted. A missing folder is empty. */
-async function listFiles(houseDir: string, folder: string): Promise<string[]> {
+export async function listFiles(houseDir: string, folder: string): Promise<string[]> {
   try {
     const entries = await readdir(join(houseDir, folder), { recursive: true, withFileTypes: true });
     return entries
