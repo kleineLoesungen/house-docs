@@ -8,6 +8,7 @@ import { putDesign } from "./design/api.ts";
 import { DesignPanel } from "./design/designPanel.ts";
 import { DesignStore } from "./design/designStore.ts";
 import type { Selection } from "./design/selection.ts";
+import { renderVariantButtons } from "./design/variantList.ts";
 import { button, choiceButtons, element } from "./dom.ts";
 import { renderMeasureBox } from "./measureBox.ts";
 import { type Measured, measureDeviceOrPanel, measureSelection } from "./measureTarget.ts";
@@ -72,11 +73,13 @@ export function createRoomsView(
       selection = chosen;
       showSelection();
     },
+    onShowVariant: showVariant,
     spotInView: (shownRoom) => scene?.spotInView(shownRoom),
   });
   store.onChange((design) => {
     scene?.showDesign(design);
     if (design.room !== room?.id) return;
+    renderVariants();
     scene?.showSelection(room, isArranging ? selection : undefined);
     showMeasurement();
   });
@@ -104,6 +107,7 @@ export function createRoomsView(
     },
   );
   const roomList = element("div", "list");
+  const variantHost = element("section", "variants");
   const measureHost = element("div", "measure-host");
   const arrangeButton = button(UI.design.start, () => setArranging(!isArranging), "arrange");
 
@@ -123,6 +127,24 @@ export function createRoomsView(
     showSelection();
     showMeasurement();
     renderRoomList();
+    renderVariants();
+  }
+
+  function showVariant(name: string): void {
+    if (!room) return;
+    // The other variant has other furniture, so a selected piece would be a different one.
+    selection = undefined;
+    measuredTarget = undefined;
+    store.showVariant(room.id, name);
+    showSelection();
+  }
+
+  /** While arranging, the design panel offers the variants instead. */
+  function renderVariants(): void {
+    const buttons =
+      room && !isArranging ? renderVariantButtons(store, room.id, showVariant) : undefined;
+    variantHost.hidden = buttons === undefined;
+    if (buttons) variantHost.replaceChildren(element("h3", "", UI.variants.heading), buttons);
   }
 
   function renderRoomList(): void {
@@ -193,6 +215,7 @@ export function createRoomsView(
     showHint();
     showSelection();
     showMeasurement();
+    renderVariants();
     // The details of a device would take the space of the design panel.
     if (isOn) onSelect(undefined);
   }
@@ -209,6 +232,7 @@ export function createRoomsView(
     renderSearch(house, onSelect),
     element("section", "", element("h3", "", UI.floors), floorButtons.node),
     element("section", "", element("h3", "", UI.roomsHeading), roomList),
+    variantHost,
     renderLayerSwitches((layer, isVisible) => scene?.setLayerVisible(layer, isVisible)),
   );
   const node = element("div", "rooms", controls, stage, designPanel.node);

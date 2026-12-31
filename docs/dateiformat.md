@@ -209,6 +209,23 @@ furniture:
     - { shape: cylinder, position: [20, 2, 10], size: [3, 8, 3], color: "#2f3436" }
 ```
 
+### Varianten
+
+Mehrere Ideen für einen Raum stehen in derselben Datei. Die aktive Variante sind die Felder ganz oben, `name` ist ihr Name (ohne Angabe „Standard“). Alle weiteren stehen unter `variants` und haben je einen eigenen `name` sowie `floor`, `walls` und `furniture`:
+
+```yaml
+room: child-room
+name: Bett am Fenster
+furniture:
+  - { type: bed, position: [60, 150], size: [100, 205, 55] }
+variants:
+  - name: Bett an der Tür
+    furniture:
+      - { type: bed, position: [60, 300], size: [100, 205, 55] }
+```
+
+Eine Variante beschreibt den ganzen Raum; was in ihr fehlt, wird nicht aus der aktiven ergänzt.
+
 ## Prüfung
 
 **Fehler** sind Widersprüche: doppelte IDs, Verweise ins Leere, Verbraucher ohne Sicherung, Geräte außerhalb der Wand. **Lücken** sind fehlende Angaben, etwa eine Leitung ohne Eintrag. `npm run check` endet nur bei Fehlern mit einem Fehlercode.

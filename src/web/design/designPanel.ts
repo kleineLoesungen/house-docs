@@ -12,6 +12,7 @@ import { field, selectInput } from "./fields.ts";
 import { renderFinishEditor } from "./finishEditor.ts";
 import { FURNITURE_OPTIONS, pieceLabel, renderPieceEditor } from "./pieceEditor.ts";
 import type { Selection } from "./selection.ts";
+import { renderVariantEditor } from "./variantList.ts";
 
 const TEXTS = UI.design;
 const DUPLICATE_OFFSET_CM = 40;
@@ -21,6 +22,7 @@ export interface DesignPanelOptions {
   textures: string[];
   /** The user picked something in the panel. */
   onSelect: (selection: Selection | undefined) => void;
+  onShowVariant: (name: string) => void;
   /** Visible spot on the floor of the room, in plan coordinates, where a new piece fits. */
   spotInView: (room: Room) => PlanPoint | undefined;
 }
@@ -29,6 +31,7 @@ export class DesignPanel {
   readonly node = element("aside", "design");
   readonly #status = element("p", "muted");
   readonly #undoButton = button(TEXTS.undo, () => this.#undo());
+  readonly #revertButton = button(UI.variants.revert, () => this.#revert());
   readonly #saveButton = button(TEXTS.save, () => this.#save(), "primary");
   readonly #content = element("div", "stack");
   readonly #options: DesignPanelOptions;
@@ -44,12 +47,13 @@ export class DesignPanel {
     this.#status.role = "status";
     this.node.append(
       element("h2", "", TEXTS.heading),
-      element("div", "group", this.#undoButton, this.#saveButton),
+      element("div", "group", this.#undoButton, this.#revertButton, this.#saveButton),
       this.#status,
       this.#content,
     );
     options.store.onChange((design) => {
       this.#showStatus();
+      this.#enableRevert();
       const isShown = design.room === this.#room?.id;
       if (isShown && !this.#isTyping) this.#render();
     });
@@ -59,6 +63,7 @@ export class DesignPanel {
   show(room: Room | undefined, selection: Selection | undefined): void {
     this.#room = room;
     this.#selection = selection;
+    this.#enableRevert();
     this.#render();
   }
 
@@ -71,9 +76,20 @@ export class DesignPanel {
     const design = this.#options.store.get(room.id);
     this.#content.replaceChildren(
       element("h3", "", room.name),
+      this.#renderVariants(room),
       this.#renderSurfaces(room, design),
       this.#renderFurniture(room, design),
     );
+  }
+
+  #renderVariants(room: Room): HTMLElement {
+    const { store, onShowVariant } = this.#options;
+    return renderVariantEditor({
+      store,
+      roomId: room.id,
+      onShow: onShowVariant,
+      onRename: (name) => this.#whileTyping(() => store.renameShown(room.id, name)),
+    });
   }
 
   #renderSurfaces(room: Room, design: RoomDesign): HTMLElement {
@@ -204,9 +220,24 @@ export class DesignPanel {
     }
   }
 
+  #enableRevert(): void {
+    const isChanged = this.#room !== undefined && this.#options.store.isShownChanged(this.#room.id);
+    this.#revertButton.disabled = !isChanged;
+  }
+
+  #revert(): void {
+    if (!this.#room) return;
+    this.#options.store.revertShown(this.#room.id);
+    this.#dropMissingSelection();
+  }
+
   #undo(): void {
+    this.#options.store.undo();
+    this.#dropMissingSelection();
+  }
+
+  #dropMissingSelection(): void {
     const { store, onSelect } = this.#options;
-    store.undo();
     // The undone step may have added the selected piece.
     const selection = this.#selection;
     if (!this.#room || selection?.kind !== "piece") return;

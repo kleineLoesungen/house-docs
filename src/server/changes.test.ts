@@ -75,6 +75,23 @@ test("a saved design is in its file and is delivered afterwards", async () => {
   assert.match(text, /- \{ type: sofa, position: \[ 200, 100 \], size: \[ 200, 90, 80 \] \}/);
 });
 
+test("variants are saved in the file of their room", async () => {
+  const { revisions } = await loadedHouse();
+  const design = {
+    room: "kitchen",
+    name: "Heute",
+    variants: [{ name: "Idee", furniture: [sofa] }],
+  };
+  assert.equal((await putDesign("kitchen", design, revisions.kitchen)).status, 200);
+  const text = await readFile(join(houseDir, "design/kitchen.yaml"), "utf8");
+  assert.match(text, /^room: kitchen\nname: Heute\nvariants:\n {2}- name: Idee\n {4}furniture:\n/);
+  assert.equal((await loadedHouse()).issues.filter(isDesignError).length, 0);
+});
+
+function isDesignError({ severity, subject }: { severity: string; subject: string }): boolean {
+  return severity === "error" && subject === "kitchen";
+}
+
 test("the comment at the top of the file survives", async () => {
   const file = join(houseDir, "design/kitchen.yaml");
   await writeFile(file, `# Unsere Küche\n${await readFile(file, "utf8")}`);

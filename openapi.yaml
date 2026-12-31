@@ -192,9 +192,15 @@ components:
       required: [room]
       properties:
         room: { type: string }
+        name: { type: string, description: Name of the active variant }
         floor: { type: object }
         walls: { type: object }
         furniture: { type: array, items: { type: object } }
+        variants:
+          type: array
+          description: Other ideas for the room, each with name, floor, walls and furniture
+          maxItems: 20
+          items: { type: object, required: [name], properties: { name: { type: string } } }
     Entry:
       type: object
       description: Fields as in the YAML files, see docs/dateiformat.md

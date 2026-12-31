@@ -1,5 +1,5 @@
 /** Requests that change designs and textures. */
-import type { RoomDesign } from "../../house/schema.ts";
+import type { DesignFile } from "../../house/schema.ts";
 
 const MAX_IMAGE_PIXELS = 2048;
 const JPEG_QUALITY = 0.85;
@@ -20,7 +20,7 @@ export function isFolderNotWritable(cause: unknown): boolean {
 }
 
 /** @throws RequestError, with status 412 if the design was changed somewhere else */
-export async function putDesign(design: RoomDesign, revision: string): Promise<string> {
+export async function putDesign(design: DesignFile, revision: string): Promise<string> {
   const response = await fetch(`/api/v1/designs/${encodeURIComponent(design.room)}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json", "If-Match": `"${revision}"` },

@@ -1,13 +1,13 @@
 /** The whole house as one object, independent of how it is split into files. */
 import type {
   Cable,
+  DesignFile,
   Device,
   ElectricalFile,
   Floor,
   HouseFile,
   Panel,
   Room,
-  RoomDesign,
 } from "./schema.ts";
 
 export interface House {
@@ -19,14 +19,14 @@ export interface House {
   /** Includes the devices mounted inside panels. */
   devices: Device[];
   cables: Cable[];
-  designs: RoomDesign[];
+  designs: DesignFile[];
 }
 
 export interface HouseParts {
   house: HouseFile;
   floors: Floor[];
   electrical: ElectricalFile[];
-  designs: RoomDesign[];
+  designs: DesignFile[];
 }
 
 /** Merges the parsed files into one house. */

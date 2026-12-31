@@ -3,7 +3,12 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Document } from "yaml";
 import { findRoom } from "../house/house.ts";
-import { designFileSchema, type Furniture, type RoomDesign } from "../house/schema.ts";
+import {
+  type DesignFile,
+  designFileSchema,
+  type Furniture,
+  type Variant,
+} from "../house/schema.ts";
 import { listFiles, loadHouse, readYaml, revisionOf } from "./loadHouse.ts";
 
 /** Revision to send for a room that has no design file yet. */
@@ -27,14 +32,14 @@ export class DesignFiles {
   }
 
   /** @param expectedRevision revision on which the change is based */
-  save(design: RoomDesign, expectedRevision: string): Promise<SaveResult> {
+  save(design: DesignFile, expectedRevision: string): Promise<SaveResult> {
     const save = this.#lastSave.then(() => this.#saveNow(design, expectedRevision));
     // A failed save is reported to its caller and must not block the following ones.
     this.#lastSave = save.catch(() => undefined);
     return save;
   }
 
-  async #saveNow(design: RoomDesign, expectedRevision: string): Promise<SaveResult> {
+  async #saveNow(design: DesignFile, expectedRevision: string): Promise<SaveResult> {
     const { house, revisions } = await loadHouse(this.#houseDir);
     if (!house) return { status: "house_invalid" };
     if (!findRoom(house, design.room)) return { status: "unknown_room" };
@@ -84,21 +89,34 @@ function unusedFileName(roomId: string, usedFiles: string[]): string {
 }
 
 /** Compact YAML with one line per wall and piece of furniture. */
-export function formatDesign(design: RoomDesign): string {
-  const document = new Document({ room: design.room });
-  const inOneLine = (value: unknown) => document.createNode(value, { flow: true });
-  if (design.floor) document.set("floor", inOneLine(design.floor));
-
-  const walls = Object.entries(design.walls).filter(([, finish]) => finish !== undefined);
-  if (walls.length > 0) {
-    const lines = walls.map(([letter, finish]) => [letter, inOneLine(finish)]);
-    document.set("walls", document.createNode(Object.fromEntries(lines)));
-  }
-  if (design.furniture.length > 0) {
-    const lines = design.furniture.map((piece) => inOneLine(withoutDefaults(piece)));
-    document.set("furniture", document.createNode(lines));
-  }
+export function formatDesign({ room, name, variants, ...active }: DesignFile): string {
+  const document = new Document();
+  const content = {
+    room,
+    ...(name === undefined ? {} : { name }),
+    ...formatLook(document, active),
+    ...(variants.length === 0 ? {} : { variants: variants.map(formatVariant) }),
+  };
+  document.contents = document.createNode(content) as typeof document.contents;
   return document.toString({ lineWidth: 0 });
+
+  function formatVariant({ name: variantName, ...look }: Variant) {
+    return { name: variantName, ...formatLook(document, look) };
+  }
+}
+
+/** Leaves out empty parts. */
+function formatLook(document: Document, { floor, walls, furniture }: Omit<Variant, "name">) {
+  const inOneLine = (value: unknown) => document.createNode(value, { flow: true });
+  const ownWalls = Object.entries(walls)
+    .filter(([, finish]) => finish !== undefined)
+    .map(([letter, finish]) => [letter, inOneLine(finish)]);
+  const pieces = furniture.map((piece) => inOneLine(withoutDefaults(piece)));
+  return {
+    ...(floor ? { floor: inOneLine(floor) } : {}),
+    ...(ownWalls.length > 0 ? { walls: Object.fromEntries(ownWalls) } : {}),
+    ...(pieces.length > 0 ? { furniture: pieces } : {}),
+  };
 }
 
 function withoutDefaults({ rotation, lift, locked, ...piece }: Furniture): Partial<Furniture> {

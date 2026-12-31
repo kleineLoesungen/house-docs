@@ -5,7 +5,7 @@
 import { readFile, realpath } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, sep } from "node:path";
-import { designFileSchema, type RoomDesign } from "../house/schema.ts";
+import { type DesignFile, designFileSchema } from "../house/schema.ts";
 import { DesignFiles, type SaveResult } from "./designFiles.ts";
 import { HttpError, readBody, requireContentType, send, sendJson } from "./http.ts";
 import { isNotFound, loadHouse } from "./loadHouse.ts";
@@ -44,7 +44,7 @@ const SECURITY_HEADERS = {
   "Cache-Control": "no-store",
 };
 
-const MAX_DESIGN_BYTES = 500_000;
+const MAX_DESIGN_BYTES = 2_000_000;
 const MAX_TEXTURE_BYTES = 10_000_000;
 
 export function createApp(options: AppOptions): Server {
@@ -107,7 +107,7 @@ async function putDesign(
   sendJson(response, { revision: result.revision });
 }
 
-function parseDesign(body: Buffer): RoomDesign {
+function parseDesign(body: Buffer): DesignFile {
   let content: unknown;
   try {
     content = JSON.parse(body.toString("utf8"));

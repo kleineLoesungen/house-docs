@@ -517,6 +517,10 @@ input[type="search"] {
   .rooms.is-arranging {
     grid-template-columns: 1fr;
   }
+  /* Close to the picture, because this is where variants are compared. */
+  .variants {
+    order: -1;
+  }
   .design {
     border-left: 0;
     border-bottom: 1px solid var(--line);

@@ -315,10 +315,12 @@ function checkDesigns(house: House): Issue[] {
     const { room } = found;
     const isRepeated = roomIds.indexOf(design.room) !== index;
     const repeated = isRepeated ? [error("duplicate_design", design.room)] : [];
-    const walls = Object.keys(design.walls)
+    const looks = [design, ...design.variants];
+    const walls = [...new Set(looks.flatMap((look) => Object.keys(look.walls)))]
       .filter((letter) => letter !== "default" && !findWall(room, letter))
       .map((letter) => error("unknown_wall", design.room, letter));
-    const furniture = design.furniture
+    const furniture = looks
+      .flatMap((look) => look.furniture)
       .filter((piece) => !isInside(fromFirstCorner(room, piece.position), room.corners))
       .map((piece) => warning("outside_room", piece.name ?? piece.type, design.room));
     return [...repeated, ...walls, ...furniture];
@@ -330,7 +332,8 @@ function checkAssets(house: House, assets: ReadonlySet<string>): Issue[] {
     item.photos.map((file) => ({ subject: item.id, file })),
   );
   const textures = house.designs.flatMap((design) =>
-    [design.floor, ...Object.values(design.walls)]
+    [design, ...design.variants]
+      .flatMap(({ floor, walls }) => [floor, ...Object.values(walls)])
       .flatMap(imageOf)
       .map((file) => ({ subject: design.room, file })),
   );
