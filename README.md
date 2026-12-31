@@ -2,6 +2,8 @@
 
 Dokumentiert ein Haus aus einfachen Textdateien: Stromkette vom Hausanschluss bis zur Steckdose, Räume in 3D, Möbel und Wandgestaltung. Möbel, Wände und Böden richtest du in der App ein; Grundriss und Elektrik änderst du nur in den Dateien.
 
+**Mit Bildern vorgestellt:** <https://kleineloesungen.github.io/house-docs/>
+
 > **Dieses Repo ist öffentlich. Echte Hausdaten gehören nicht hinein.** Sie liegen im Ordner `house/`, den Git ignoriert.
 
 ## Schnellstart
@@ -37,6 +39,8 @@ Steckdose, Leuchte, Verteiler, Wand oder Möbel anklicken. Maßlinien in 3D und 
 Unter „Räume“ auf **Einrichten** klicken:
 
 - **Möbel:** hinzufügen, mit Maus oder Finger ziehen, drehen und auf die Maße deiner Möbel bringen. Nahe an der Wand rasten sie bündig ein. „Fixiert“ schützt feste Teile wie Treppen.
+- **An der Wand:** Wandbrett und Hängeschrank drehen sich beim Ziehen von selbst zur nächsten Wand. Jedes andere Möbel hebst du mit „Über Boden“ an.
+- **Eigene Objekte:** aus Quadern und Zylindern zusammensetzen, oder ein vorhandenes Möbel in Bauteile zerlegen und anpassen. Danach stehen sie in allen Räumen unter „Möbel hinzufügen“; jede Kopie ist unabhängig.
 - **Wand und Boden:** Fläche anklicken, dann Farbe, Streifen oder Bild wählen. Eigene Fotos werden verkleinert und ohne Aufnahmeort gespeichert.
 - **Speichern** schreibt in `design/` und `assets/textures/`. Kommentare am Dateianfang bleiben, weiter unten stehende gehen verloren.
 
@@ -66,6 +70,8 @@ Umgebungsvariablen oder `.env`, Vorlage in `.env.example`:
 Zum Entwickeln `npm start` und in einem zweiten Terminal `npm run dev` starten.
 
 ## Betrieb
+
+Die Produktseite aus `site/` veröffentlicht GitHub Actions bei jeder Änderung auf `main`. Sie zeigt nur das Musterhaus.
 
 ```bash
 HOUSE_DIR=/pfad/zu/house ALLOWED_HOSTS=haus.example.internal docker compose up -d --build

@@ -34,6 +34,10 @@ export class DesignStore {
     return this.#designs.get(roomId) ?? emptyDesign(roomId);
   }
 
+  all(): RoomDesign[] {
+    return [...this.#designs.values()];
+  }
+
   get hasUnsavedChanges(): boolean {
     return this.#unsavedDesigns().length > 0;
   }

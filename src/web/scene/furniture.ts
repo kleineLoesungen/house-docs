@@ -1,12 +1,22 @@
 /** Rough furniture made of boxes. Good enough to judge size and position. */
-import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshLambertMaterial } from "three";
+import {
+  Box3,
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+} from "three";
 import { fromFirstCorner } from "../../house/geometry.ts";
-import type { Furniture, Room } from "../../house/schema.ts";
+import { roundToMillimetre } from "../../house/ownObjects.ts";
+import type { Furniture, ObjectPart, Room } from "../../house/schema.ts";
 
 const DEFAULT_COLOR = "#b9aa94";
 const PLANT_COLOR = "#5d8a5b";
 const LEG_CM = 5;
 const STEP_HEIGHT_CM = 18;
+const MIN_PART_CM = 0.1;
 
 /** Box in fractions of the furniture size: x and z from -0.5 to 0.5, y from 0 to 1. */
 interface Part {
@@ -54,19 +64,71 @@ const SHELF: Part[] = [
 /** The dark line suggests doors and shows where the front is. */
 const CABINET: Part[] = [...BOX, { center: [0, 0.5, 0.5], size: [0.01, 0.94, 0.01], shade: 0.55 }];
 
+const KITCHEN_UNIT: Part[] = [
+  { center: [0, 0.48, -0.02], size: [1, 0.96, 0.96], shade: 0.95 },
+  { center: [0, 0.98, 0], size: [1, 0.04, 1], shade: 1.05 },
+];
+
 const TV: Part[] = [{ center: [0, 0.5, 0], size: [1, 1, 1], shade: 0.15 }];
 
 export function buildFurniture(piece: Furniture, room: Room): Group {
   const [x, y] = fromFirstCorner(room, piece.position);
   const group = new Group();
-  const isRound = piece.type === "plant" || piece.type === "lamp";
-  const meshes = isRound
-    ? buildRoundParts(piece)
-    : partsOf(piece).map((part) => buildPart(part, piece));
-  group.add(...meshes);
+  for (const mesh of buildMeshes(piece)) group.add(mesh);
   group.position.set(x, piece.lift, y);
   group.rotation.y = (-piece.rotation * Math.PI) / 180;
   return group;
+}
+
+function buildMeshes(piece: Furniture): Mesh[] {
+  if (piece.type === "plant" || piece.type === "lamp") return buildRoundParts(piece);
+  if (piece.parts) return piece.parts.map((part) => buildOwnPart(part, piece.size));
+  return partsOf(piece).map((part) => buildPart(part, piece));
+}
+
+/** The parts a piece is drawn with, as a start for changing it into an own object. */
+export function ownPartsOf(piece: Furniture): ObjectPart[] {
+  const models = buildMeshes(piece).map((mesh) => {
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = (mesh.geometry.boundingBox ?? new Box3()).clone().translate(mesh.position);
+    const { color } = mesh.material as MeshLambertMaterial;
+    const isRound = mesh.geometry instanceof CylinderGeometry;
+    const part = { min, max, color: `#${color.getHexString()}`, isRound };
+    mesh.geometry.dispose();
+    (mesh.material as MeshLambertMaterial).dispose();
+    return part;
+  });
+  // Some parts, such as the headboard of a bed, reach beyond the nominal size.
+  const left = Math.min(...models.map(({ min }) => min.x));
+  const back = Math.min(...models.map(({ min }) => min.z));
+  return models.map(({ min, max, color, isRound }) => ({
+    shape: isRound ? "cylinder" : "box",
+    position: roundAll([min.x - left, min.z - back, Math.max(min.y, 0)]),
+    size: roundAll([max.x - min.x, max.z - min.z, max.y - min.y], MIN_PART_CM),
+    color,
+  }));
+}
+
+function roundAll([x, y, z]: [number, number, number], minimum = 0): [number, number, number] {
+  const round = (value: number): number => Math.max(minimum, roundToMillimetre(value));
+  return [round(x), round(y), round(z)];
+}
+
+function buildOwnPart(
+  { shape, position, size, color }: ObjectPart,
+  [objectWidth, objectDepth]: Furniture["size"],
+): Mesh {
+  const [width, depth, height] = size;
+  const geometry =
+    shape === "box" ? new BoxGeometry(1, 1, 1) : new CylinderGeometry(0.5, 0.5, 1, 32);
+  geometry.scale(width, height, depth);
+  const mesh = new Mesh(geometry, new MeshLambertMaterial({ color }));
+  mesh.position.set(
+    position[0] + width / 2 - objectWidth / 2,
+    position[2] + height / 2,
+    position[1] + depth / 2 - objectDepth / 2,
+  );
+  return mesh;
 }
 
 function partsOf(piece: Furniture): Part[] {
@@ -80,7 +142,10 @@ function partsOf(piece: Furniture): Part[] {
     case "shelf":
       return SHELF;
     case "cabinet":
+    case "wall_cabinet":
       return CABINET;
+    case "kitchen_unit":
+      return KITCHEN_UNIT;
     case "tv":
       return TV;
     case "table":
@@ -89,8 +154,10 @@ function partsOf(piece: Furniture): Part[] {
       return stairParts(piece);
     case "plant":
     case "lamp":
+    case "custom":
       return [];
     case "box":
+    case "wall_board":
     case "rug":
       return BOX;
   }

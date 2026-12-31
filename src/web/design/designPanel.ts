@@ -1,7 +1,8 @@
 /** Side panel for furnishing: status with undo and save, surfaces and furniture of a room. */
-import { createPiece, placePiece, withFinish, withPiece } from "../../house/design.ts";
+import { createPiece, movePiece, withFinish, withPiece } from "../../house/design.ts";
 import { fromFirstCorner, wallsOf } from "../../house/geometry.ts";
-import type { Furniture, FurnitureType, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
+import { collectOwnObjects } from "../../house/ownObjects.ts";
+import type { Furniture, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
 import { findStandpoint } from "../../house/walking.ts";
 import { UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
@@ -127,9 +128,20 @@ export class DesignPanel {
       node.ariaPressed = String(index === selectedIndex);
       return node;
     });
-    const typeOptions = [{ value: "" as const, label: TEXTS.addPiece }, ...FURNITURE_OPTIONS];
-    const add = selectInput(typeOptions, "", (type) => {
-      if (type) this.#addPiece(room, type);
+    const newPieces = [
+      ...FURNITURE_OPTIONS.map(({ value, label }) => ({
+        label,
+        piece: createPiece(value, [0, 0]),
+      })),
+      ...collectOwnObjects(this.#options.store.all()).map((piece) => ({
+        label: TEXTS.ownObject(pieceLabel(piece)),
+        piece: { ...piece, rotation: 0, locked: false },
+      })),
+    ];
+    const options = newPieces.map(({ label }, index) => ({ value: String(index), label }));
+    const add = selectInput([{ value: "", label: TEXTS.addPiece }, ...options], "", (value) => {
+      const chosen = value === "" ? undefined : newPieces[Number(value)];
+      if (chosen) this.#addPiece(room, chosen.piece);
     });
     const selected = selectedIndex === undefined ? undefined : design.furniture[selectedIndex];
     return element(
@@ -168,21 +180,18 @@ export class DesignPanel {
     });
   }
 
-  #addPiece(room: Room, type: FurnitureType): void {
+  #addPiece(room: Room, piece: Furniture): void {
     const spot = this.#options.spotInView(room) ?? findStandpoint(room, []).position;
     const [originX, originY] = fromFirstCorner(room, [0, 0]);
-    this.#insert(room, createPiece(type, [spot[0] - originX, spot[1] - originY]), 0);
+    this.#insert(room, { ...piece, position: [spot[0] - originX, spot[1] - originY] }, 0);
   }
 
   #insert(room: Room, piece: Furniture, offset: number): void {
     const { store, onSelect } = this.#options;
     const design = store.get(room.id);
     const [x, y] = piece.position;
-    const position = placePiece(room, piece, [x + offset, y]) ?? piece.position;
-    store.change(
-      { ...design, furniture: [...design.furniture, { ...piece, position }] },
-      uniqueKey(),
-    );
+    const placed = movePiece(room, piece, [x + offset, y]) ?? piece;
+    store.change({ ...design, furniture: [...design.furniture, placed] }, uniqueKey());
     onSelect({ kind: "piece", index: design.furniture.length });
   }
 
