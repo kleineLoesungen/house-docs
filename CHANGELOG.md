@@ -12,7 +12,7 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Leitungsverlauf in der Wand, getrennt nach bekannt und vermutet, mit Fotos.
 - Prüfung der Dateien auf Fehler und Lücken, in der App und mit `npm run check`.
 - Begehung: im Raum stehen, sich umsehen und durch die Türen in andere Räume laufen.
-- Raumverteiler mit Klemmen, Leitungen von Verteiler zu Verteiler.
+- Raumverteiler mit Klemmen, Leitungen von Verteiler zu Verteiler; in 3D heller als Schaltschränke.
 - Lagen als „geschätzt“ kennzeichnen und Höhen offen lassen.
 - Einrichten in der App: Möbel ziehen, drehen und bemaßen, Wände und Böden mit Farbe, Streifen oder eigenen Bildern gestalten, mit Rückgängig und Speichern in die Dateien.
 - Varianten je Raum: Ideen festhalten, vergleichen, aktiv setzen und verwerfen.
