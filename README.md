@@ -42,6 +42,7 @@ Unter „Räume“ auf **Einrichten** klicken:
 - **An der Wand:** Wandbrett und Hängeschrank drehen sich beim Ziehen von selbst zur nächsten Wand. Jedes andere Möbel hebst du mit „Über Boden“ an.
 - **Eigene Objekte:** aus Quadern und Zylindern zusammensetzen, oder ein vorhandenes Möbel in Bauteile zerlegen und anpassen. Danach stehen sie in allen Räumen unter „Möbel hinzufügen“; jede Kopie ist unabhängig.
 - **Wand und Boden:** Fläche anklicken, dann Farbe, Streifen oder Bild wählen. Eigene Fotos werden verkleinert und ohne Aufnahmeort gespeichert.
+- **Varianten:** „Als neue Variante“ hält eine Idee fest, ohne das Original zu ändern. Ein Klick auf den Namen wechselt zwischen den Ideen, auch ohne „Einrichten“ und mit gleicher Blickrichtung. „Aktiv setzen“ bestimmt, was beim Öffnen erscheint; „Variante verwerfen“ löscht eine Idee.
 - **Speichern** schreibt in `design/` und `assets/textures/`. Kommentare am Dateianfang bleiben, weiter unten stehende gehen verloren.
 
 ## Konfiguration

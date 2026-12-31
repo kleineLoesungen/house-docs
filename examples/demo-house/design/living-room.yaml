@@ -1,4 +1,5 @@
 room: living-room
+name: Sofa zum Garten # aktive Variante, steht direkt in der Datei
 floor: { type: image, file: textures/oak.png, width: 120, height: 120 }
 walls:
   default: { type: paint, color: "#f1ede4" }
@@ -25,3 +26,17 @@ furniture:
   - { type: chair, position: [310, 235], size: [45, 48, 85], rotation: 180 }
   - { type: shelf, position: [25, 610], size: [120, 35, 200], rotation: 270, color: "#a98a67" }
   - { type: plant, position: [470, 60], size: [50, 50, 140] }
+# Weitere Ideen für denselben Raum. In der App umschalten und aktiv setzen.
+variants:
+  - name: Leseecke
+    floor: { type: image, file: textures/oak.png, width: 120, height: 120 }
+    walls:
+      default: { type: paint, color: "#f1ede4" }
+      C: { type: paint, color: "#8fa79a" }
+    furniture:
+      - { type: rug, position: [262, 520], size: [240, 240, 1], color: "#d8c7a4" }
+      - { type: sofa, position: [150, 520], size: [200, 90, 80], rotation: 270, color: "#a8553f" }
+      - { type: shelf, position: [262, 692], size: [300, 35, 220], rotation: 180, color: "#a98a67" }
+      - { type: lamp, position: [60, 640], size: [40, 40, 160] }
+      - { type: plant, position: [470, 60], size: [50, 50, 140] }
+      - { type: table, name: Esstisch, position: [262, 170], size: [180, 90, 75], color: "#8a6a4a" }

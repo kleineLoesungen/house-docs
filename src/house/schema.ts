@@ -228,13 +228,31 @@ const furnitureSchema = furnitureFields.refine(
   { path: ["parts"], message: "gehört genau zu Möbeln mit type: custom" },
 );
 
-export const designFileSchema = z.strictObject({
-  room: id,
+const lookFields = {
   floor: finishSchema.optional(),
   /** "default" applies to every wall without its own entry. */
   walls: z.record(z.union([z.literal("default"), wallLetter]), finishSchema.optional()).default({}),
   furniture: z.array(furnitureSchema).max(200).default([]),
-});
+};
+const variantName = z.string().trim().min(1).max(60);
+const variantSchema = z.strictObject({ name: variantName, ...lookFields });
+
+export const designFileSchema = z
+  .strictObject({
+    room: id,
+    /** Name of the active variant, which is the one described by the fields below. */
+    name: variantName.optional(),
+    ...lookFields,
+    /** Other ideas for the same room. */
+    variants: z.array(variantSchema).max(20).default([]),
+  })
+  .refine(
+    ({ name, variants }) => {
+      const names = [name, ...variants.map((variant) => variant.name)];
+      return new Set(names).size === names.length;
+    },
+    { path: ["variants"], message: "zwei Varianten haben denselben Namen" },
+  );
 
 export type PlanPoint = z.infer<typeof planPoint>;
 export type HouseFile = z.infer<typeof houseFileSchema>;
@@ -251,7 +269,10 @@ export type Finish = z.infer<typeof finishSchema>;
 export type FurnitureType = (typeof FURNITURE_TYPES)[number];
 export type ObjectPart = z.infer<typeof objectPartSchema>;
 export type Furniture = z.infer<typeof furnitureSchema>;
-export type RoomDesign = z.infer<typeof designFileSchema>;
+export type DesignFile = z.infer<typeof designFileSchema>;
+export type Variant = DesignFile["variants"][number];
+/** What a room looks like in one variant. */
+export type RoomDesign = Omit<DesignFile, "name" | "variants">;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
 export type PanelLocation = z.infer<typeof panelLocation>;
 export type Device = Omit<z.infer<typeof deviceSchema>, "location"> & {
