@@ -11,6 +11,7 @@ import {
 } from "three";
 import { findWall, fromFirstCorner, pointOnWall } from "../../house/geometry.ts";
 import type { Cable, Device, DeviceType, Floor, Room, WallLocation } from "../../house/schema.ts";
+import { TYPICAL_PANEL_HEIGHT_CM, typicalHeightOf } from "../../house/typicalHeights.ts";
 
 /** Something in the scene that can be clicked and highlighted. */
 export interface Marker {
@@ -43,16 +44,6 @@ const MARKER_COLORS: Partial<Record<DeviceType, string>> = {
 };
 const OTHER_MARKER_COLOR = "#5b6a70";
 
-/** Where things are drawn while their real height is unknown. The details then say so. */
-const TYPICAL_HEIGHTS_CM: Partial<Record<DeviceType, number>> = {
-  socket: 30,
-  switch: 105,
-  light: 200,
-  shutter: 220,
-};
-const OTHER_TYPICAL_HEIGHT_CM = 30;
-const TYPICAL_PANEL_HEIGHT_CM = 120;
-
 /** Devices without a location in this room, for example inside a panel, have no marker. */
 export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Marker | undefined {
   const { location } = device;
@@ -75,10 +66,6 @@ export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Mar
     group.add(new Mesh(new SphereGeometry(device.type === "light" ? 11 : 7, 20, 14), material));
   }
   return createMarker(device.id, group, material);
-}
-
-function typicalHeightOf(type: DeviceType): number {
-  return TYPICAL_HEIGHTS_CM[type] ?? OTHER_TYPICAL_HEIGHT_CM;
 }
 
 export function buildPanelMarker(

@@ -10,6 +10,14 @@ const DRAG_TOLERANCE_PIXELS = 4;
 const MIN_DISTANCE_TO_EYE_LEVEL_M = 0.5;
 const UP = new Vector3(0, 1, 0);
 
+/** Lower things, such as rugs, count as floor when somebody clicks to walk there. */
+const FLAT_PIECE_CM = 5;
+
+export interface Picked {
+  roomId: string;
+  selection: Selection;
+}
+
 export interface PickedPiece {
   room: Room;
   index: number;
@@ -66,11 +74,28 @@ export class Arranger {
 
   /** Selects the surface under the pointer. Furniture was already selected when pressing. */
   pickSurface(event: PointerEvent): void {
+    const picked = this.#surfaceAt(this.#scene.aimAt(event));
+    if (picked) this.#events.onPick(picked.roomId, picked.selection);
+  }
+
+  /** Furniture or wall that the ray hits. Undefined on the floor, also where a rug lies on it. */
+  targetAt(raycaster: Raycaster): Picked | undefined {
+    const piece = this.#pieceAt(raycaster)?.picked;
+    if (piece && piece.piece.size[2] > FLAT_PIECE_CM) {
+      return { roomId: piece.room.id, selection: { kind: "piece", index: piece.index } };
+    }
+    const surface = this.#surfaceAt(raycaster);
+    const isFloor = surface?.selection.surface === "floor";
+    return isFloor ? undefined : surface;
+  }
+
+  #surfaceAt(raycaster: Raycaster) {
     const surfaces = this.#scene.surfaces();
-    const hit = this.#scene.aimAt(event).intersectObjects([...surfaces.keys()], false)[0];
+    const hit = raycaster.intersectObjects([...surfaces.keys()], false)[0];
     const picked = hit && surfaces.get(hit.object as Mesh);
-    if (!picked) return;
-    this.#events.onPick(picked.roomId, { kind: "surface", surface: picked.surface });
+    if (!picked) return undefined;
+    const selection = { kind: "surface" as const, surface: picked.surface };
+    return { roomId: picked.roomId, selection };
   }
 
   #press(event: PointerEvent): void {

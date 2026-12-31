@@ -223,6 +223,7 @@ export type Floor = z.infer<typeof floorSchema>;
 export type Room = z.infer<typeof roomSchema>;
 export type LowWall = z.infer<typeof lowWallSchema>;
 export type Opening = z.infer<typeof openingSchema>;
+export type CeilingOrFloorLocation = z.infer<typeof ceilingLocation | typeof floorLocation>;
 export type WallLocation = z.infer<typeof wallLocation>;
 export type ElectricalFile = z.infer<typeof electricalFileSchema>;
 export type Panel = Omit<z.infer<typeof panelSchema>, "devices">;

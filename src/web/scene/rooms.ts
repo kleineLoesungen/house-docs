@@ -21,6 +21,7 @@ import {
   cutHoles,
   holesInWall,
   lowWallOutline,
+  openingsInWall,
   outlineAtCeiling,
   type Rect,
   type ResolvedOpening,
@@ -48,6 +49,8 @@ export interface StoreyModel {
   floors: Map<Mesh, string>;
   /** All walls and floors that can have a finish. */
   surfaces: Map<Mesh, Surface>;
+  /** The surfaces and invisible panes that make a click on a window hit its wall. */
+  clickable: Map<Mesh, Surface>;
 }
 
 export interface Surface {
@@ -83,6 +86,7 @@ export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => v
   const walls: Mesh[] = [];
   const floors = new Map<Mesh, string>();
   const surfaces = new Map<Mesh, Surface>();
+  const panes = new Map<Mesh, Surface>();
   const openings = floor.openings
     .map((opening) => resolveOpening(floor, opening))
     .filter((opening) => opening !== undefined);
@@ -106,11 +110,25 @@ export function buildStorey(floor: Floor, designs: RoomDesign[], onLoad: () => v
         holesInWall(openings, room.id, wall.letter),
       );
       addWall(wall, parts);
+      // Doors stay open, so that a click through them still leads into the next room.
+      const windows = openingsInWall(openings, room.id, wall.letter).filter(
+        ({ type }) => type === "window",
+      );
+      const pane = new Mesh(wallGeometry(wall, windows), new MeshLambertMaterial());
+      pane.visible = false;
+      panes.set(pane, { roomId: room.id, surface: wall.letter });
     }
     for (const { wall, part } of surfacesAboveLowWalls(floor, room)) addWall(wall, [part]);
   }
-  group.add(...floors.keys(), ...walls, ...buildWallTops(floor), ...openings.map(buildOpening));
-  return { group, walls, floors, surfaces };
+  group.add(
+    ...floors.keys(),
+    ...walls,
+    ...panes.keys(),
+    ...buildWallTops(floor),
+    ...openings.map(buildOpening),
+  );
+  const clickable = new Map([...surfaces, ...panes]);
+  return { group, walls, floors, surfaces, clickable };
 }
 
 function finishOf(design: RoomDesign | undefined, letter: string): Finish {

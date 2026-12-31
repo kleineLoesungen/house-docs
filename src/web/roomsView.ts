@@ -9,7 +9,10 @@ import { DesignPanel } from "./design/designPanel.ts";
 import { DesignStore } from "./design/designStore.ts";
 import type { Selection } from "./design/selection.ts";
 import { button, choiceButtons, element } from "./dom.ts";
+import { renderMeasureBox } from "./measureBox.ts";
+import { type Measured, measureDeviceOrPanel, measureSelection } from "./measureTarget.ts";
 import { renderSearch } from "./panels/search.ts";
+import type { Picked } from "./scene/arranger.ts";
 import type { Highlight } from "./scene/electrical.ts";
 import { type Angle, HouseScene, type Layer, type SceneEvents } from "./scene/houseScene.ts";
 
@@ -20,7 +23,8 @@ const LAYERS: Layer[] = ["furniture", "devices", "cables"];
 export interface RoomsView {
   node: HTMLElement;
   showRoom(roomId: string): void;
-  setHighlights(highlights: ReadonlyMap<string, Highlight>): void;
+  /** @param id selected device, panel or cable; its dimensions are shown as well */
+  showSelected(id: string | undefined, highlights: ReadonlyMap<string, Highlight>): void;
 }
 
 export interface DesignData {
@@ -37,6 +41,10 @@ export function createRoomsView(
   const scene = createScene(stage, house, {
     onSelect,
     onEnterRoom: (roomId) => showRoom(roomId, "inside"),
+    onMeasure: (picked) => {
+      measuredTarget = picked;
+      showMeasurement();
+    },
     onPick: (roomId, picked) => {
       room = findRoom(house, roomId)?.room;
       selection = picked;
@@ -54,6 +62,9 @@ export function createRoomsView(
   const store = new DesignStore(house.designs, revisions, putDesign);
   let selection: Selection | undefined;
   let isArranging = false;
+  let selectedId: string | undefined;
+  /** Wall or furniture clicked while not arranging. */
+  let measuredTarget: Picked | undefined;
   const designPanel = new DesignPanel({
     store,
     textures,
@@ -65,7 +76,9 @@ export function createRoomsView(
   });
   store.onChange((design) => {
     scene?.showDesign(design);
-    if (design.room === room?.id) scene?.showSelection(room, isArranging ? selection : undefined);
+    if (design.room !== room?.id) return;
+    scene?.showSelection(room, isArranging ? selection : undefined);
+    showMeasurement();
   });
   window.addEventListener("beforeunload", (event) => {
     // Makes the browser ask before unsaved changes are lost.
@@ -91,6 +104,7 @@ export function createRoomsView(
     },
   );
   const roomList = element("div", "list");
+  const measureHost = element("div", "measure-host");
   const arrangeButton = button(UI.design.start, () => setArranging(!isArranging), "arrange");
 
   function show(nextFloor: Floor, chosenRoom: Room | undefined, nextView: View): void {
@@ -107,6 +121,7 @@ export function createRoomsView(
     viewButtons.setActive(view);
     showHint();
     showSelection();
+    showMeasurement();
     renderRoomList();
   }
 
@@ -134,17 +149,50 @@ export function createRoomsView(
   function showSelection(): void {
     designPanel.show(room, selection);
     scene?.showSelection(room, isArranging ? selection : undefined);
+    if (isArranging) showMeasurement();
+  }
+
+  /** Draws the dimensions of what is selected, if it is on the storey that is shown. */
+  function showMeasurement(): void {
+    const found = findMeasured();
+    const measured = found?.floor === floor ? found : undefined;
+    scene?.showMeasurement(measured?.measurement);
+    // While arranging, the panel next to the view already shows size and position.
+    const isListed = measured !== undefined && !isArranging;
+    measureHost.replaceChildren(
+      ...(isListed
+        ? [renderMeasureBox(measured.title, measured.measurement, closeMeasurement)]
+        : []),
+    );
+  }
+
+  function findMeasured(): Measured | undefined {
+    if (selectedId !== undefined) return measureDeviceOrPanel(house, selectedId);
+    const target = isArranging
+      ? room && selection && { roomId: room.id, selection }
+      : measuredTarget;
+    const found = target && findRoom(house, target.roomId);
+    if (!found) return undefined;
+    return measureSelection(found.floor, found.room, store.get(target.roomId), target.selection);
+  }
+
+  function closeMeasurement(): void {
+    measuredTarget = undefined;
+    if (selectedId !== undefined) onSelect(undefined);
+    showMeasurement();
   }
 
   function setArranging(isOn: boolean): void {
     isArranging = isOn;
     selection = undefined;
+    measuredTarget = undefined;
     scene?.setArranging(isOn);
     arrangeButton.textContent = isOn ? UI.design.finish : UI.design.start;
     node.classList.toggle("is-arranging", isOn);
     designPanel.node.hidden = !isOn;
     showHint();
     showSelection();
+    showMeasurement();
     // The details of a device would take the space of the design panel.
     if (isOn) onSelect(undefined);
   }
@@ -154,7 +202,7 @@ export function createRoomsView(
     if (found) show(found.floor, found.room, nextView);
   }
 
-  stage.append(viewButtons.node, arrangeButton, hint);
+  stage.append(viewButtons.node, arrangeButton, hint, measureHost);
   const controls = element(
     "div",
     "controls",
@@ -171,7 +219,12 @@ export function createRoomsView(
     node,
     // From above, the selected device and its cables are easier to find than at eye level.
     showRoom: (roomId) => showRoom(roomId, fromOutside(view)),
-    setHighlights: (highlights) => scene?.setHighlights(highlights),
+    showSelected: (id, highlights) => {
+      selectedId = id;
+      if (id !== undefined) measuredTarget = undefined;
+      scene?.setHighlights(highlights);
+      showMeasurement();
+    },
   };
 }
 

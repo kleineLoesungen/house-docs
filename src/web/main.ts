@@ -64,7 +64,7 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
 
   function select(id: string | undefined): void {
     selectedId = id;
-    roomsView.setHighlights(highlightsFor(house, id));
+    roomsView.showSelected(id, highlightsFor(house, id));
     showDetails();
     // The panel drawing marks the selected module, so it has to be drawn again.
     if (activeView === "electrical") showView("electrical");
