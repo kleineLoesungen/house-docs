@@ -42,6 +42,8 @@ const MARKER_COLORS: Partial<Record<DeviceType, string>> = {
   sensor: "#c2417c",
   appliance: "#a4502a",
 };
+/** Lighter than cabinets, because only a flat cover in the wall is visible. */
+const ROOM_PANEL_COLOR = "#a3abae";
 const OTHER_MARKER_COLOR = "#5b6a70";
 
 /** Devices without a location in this room, for example inside a panel, have no marker. */
@@ -76,7 +78,8 @@ export function buildPanelMarker(
 ): Marker | undefined {
   const group = new Group();
   if (!placeOnWall(group, room, location, TYPICAL_PANEL_HEIGHT_CM)) return undefined;
-  const material = new MeshLambertMaterial({ color: OTHER_MARKER_COLOR });
+  const color = isRoomPanel ? ROOM_PANEL_COLOR : OTHER_MARKER_COLOR;
+  const material = new MeshLambertMaterial({ color });
   // Room panels are small and sit flush in the wall, only their cover is visible.
   const [width, height, depth] = isRoomPanel ? [28, 28, 2] : [55, 80, 12];
   const cabinet = new Mesh(new BoxGeometry(width, height, depth), material);
