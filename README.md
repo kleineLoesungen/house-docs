@@ -99,3 +99,5 @@ Keine Portfreigabe im Router einrichten: Grundriss und Technik eines bewohnten H
 ## Lizenz
 
 [GPL-3.0](LICENSE)
+
+**Auf einer NAS** mit Docker Compose und Caddy: fertiges Image und Schritte in [docs/nas.md](docs/nas.md).
