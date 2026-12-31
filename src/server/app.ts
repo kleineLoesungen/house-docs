@@ -11,6 +11,7 @@ import { HttpError, readBody, requireContentType, send, sendJson } from "./http.
 import { isNotFound, loadHouse } from "./loadHouse.ts";
 import { log } from "./log.ts";
 import { isJpeg, isTextureName, saveTexture } from "./textures.ts";
+import { isNotWritable } from "./writable.ts";
 
 export interface AppOptions {
   houseDir: string;
@@ -204,13 +205,20 @@ async function sendFile(
   }
 }
 
+function toHttpError(cause: unknown): HttpError {
+  if (cause instanceof HttpError) return cause;
+  // Somebody has to correct the rights of the folder, so the page must be able to tell.
+  if (isNotWritable(cause)) return new HttpError(503, "House folder is not writable");
+  return new HttpError(500, "Internal server error");
+}
+
 /** Problem Details (RFC 9457). Internal causes are logged, never sent. */
 function sendError(request: IncomingMessage, response: ServerResponse, cause: unknown): void {
-  const status = cause instanceof HttpError ? cause.status : 500;
-  const title = cause instanceof HttpError ? cause.message : "Internal server error";
+  const { status, message: title } = toHttpError(cause);
   const isRefused = status === 403 || status === 421;
   if (isRefused) log("warn", "Request refused", { status, host: request.headers.host });
-  if (status === 500) log("error", "Request failed", { url: request.url, cause: String(cause) });
+  if (status === 500 || status === 503)
+    log("error", "Request failed", { url: request.url, cause: String(cause) });
   response.statusCode = status;
   // The rest of an oversized upload is not read, so this connection cannot be used again.
   if (status === 413) response.setHeader("Connection", "close");

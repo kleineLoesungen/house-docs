@@ -183,6 +183,8 @@ export const UI = {
     saved: "Alles gespeichert",
     unsaved: "Noch nicht gespeichert",
     saveFailed: "Speichern fehlgeschlagen. Deine Änderungen sind noch da, versuche es noch einmal.",
+    saveNotWritable:
+      "Der Server darf in den Ordner design nicht schreiben. Bitte die Rechte des Hausordners prüfen. Deine Änderungen sind noch da.",
     saveOutdated:
       "Die Datei dieses Raums wurde inzwischen woanders geändert. Lade die Seite neu und wiederhole deine Änderung.",
     surface: "Fläche",
@@ -209,7 +211,10 @@ export const UI = {
     imageHint: "Größe, die das Bild einmal einnimmt. Danach wiederholt es sich.",
     upload: "Eigenes Bild verwenden",
     uploading: "Bild wird übertragen …",
-    uploadFailed: "Das Bild konnte nicht übernommen werden. JPG, PNG und WebP funktionieren.",
+    uploadNotWritable:
+      "Der Server darf in den Ordner assets/textures nicht schreiben. Bitte die Rechte des Hausordners prüfen.",
+    uploadRefused: "Der Server hat das Bild nicht angenommen. Der Grund steht in seinem Protokoll.",
+    uploadUnreadable: "Das Bild konnte nicht übernommen werden. JPG, PNG und WebP funktionieren.",
     furniture: "Möbel",
     addPiece: "Möbel hinzufügen …",
     type: "Art",

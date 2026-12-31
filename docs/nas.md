@@ -42,9 +42,10 @@ In die Sicherung der NAS gehört nur dieser Ordner; die App selbst speichert son
 
 ## Wenn es klemmt
 
-| Anzeige                                            | Ursache                                                                 |
-| -------------------------------------------------- | ----------------------------------------------------------------------- |
-| `Host not allowed`                                 | `HOUSE_HOST` stimmt nicht mit der Adresse im Browser überein            |
-| `502` von Caddy                                    | `PROXY_NETWORK` ist nicht das Netz, in dem Caddy läuft                  |
-| Speichern fehlgeschlagen, im Log `EACCES`          | `PUID`/`PGID` gehören nicht dem Besitzer des Hausordners                |
-| `unauthorized` oder `denied` beim Holen des Images | Das Paket ist auf GitHub noch privat, siehe Paket-Einstellungen im Repo |
+| Anzeige                                            | Ursache                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Host not allowed`                                 | `HOUSE_HOST` stimmt nicht mit der Adresse im Browser überein                                            |
+| `502` von Caddy                                    | `PROXY_NETWORK` ist nicht das Netz, in dem Caddy läuft                                                  |
+| „Der Server darf … nicht schreiben“                | Der Ordner gehört nicht `PUID`/`PGID`. Im Ordner mit `compose.yml`: `sudo chown -R <PUID>:<PGID> house` |
+| `Datei fehlt: house.yaml`                          | `HOUSE_DIR` zeigt auf einen falschen Ordner. Docker legt einen falschen Pfad leer an                    |
+| `unauthorized` oder `denied` beim Holen des Images | Das Paket ist auf GitHub noch privat, siehe Paket-Einstellungen im Repo                                 |

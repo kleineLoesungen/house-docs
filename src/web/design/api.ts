@@ -14,6 +14,11 @@ export class RequestError extends Error {
   }
 }
 
+/** The server lacks the rights to write into the house folder. */
+export function isFolderNotWritable(cause: unknown): boolean {
+  return cause instanceof RequestError && cause.status === 503;
+}
+
 /** @throws RequestError, with status 412 if the design was changed somewhere else */
 export async function putDesign(design: RoomDesign, revision: string): Promise<string> {
   const response = await fetch(`/api/v1/designs/${encodeURIComponent(design.room)}`, {
