@@ -2,6 +2,8 @@
 
 Dokumentiert ein Haus aus einfachen Textdateien: Stromkette vom Hausanschluss bis zur Steckdose, Räume in 3D, Möbel und Wandgestaltung. Möbel, Wände und Böden richtest du in der App ein; Grundriss und Elektrik änderst du nur in den Dateien.
 
+**Mit Bildern vorgestellt:** <https://kleineloesungen.github.io/house-docs/>
+
 > **Dieses Repo ist öffentlich. Echte Hausdaten gehören nicht hinein.** Sie liegen im Ordner `house/`, den Git ignoriert.
 
 ## Schnellstart
@@ -68,6 +70,8 @@ Umgebungsvariablen oder `.env`, Vorlage in `.env.example`:
 Zum Entwickeln `npm start` und in einem zweiten Terminal `npm run dev` starten.
 
 ## Betrieb
+
+Die Produktseite aus `site/` veröffentlicht GitHub Actions bei jeder Änderung auf `main`. Sie zeigt nur das Musterhaus.
 
 ```bash
 HOUSE_DIR=/pfad/zu/house ALLOWED_HOSTS=haus.example.internal docker compose up -d --build
