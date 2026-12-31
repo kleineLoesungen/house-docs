@@ -1,10 +1,9 @@
 /** The interactive 3D view. Shows one storey at a time and draws only when something changed. */
 import {
-  type BufferGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
-  type Material,
+  LineSegments,
   Mesh,
   type Object3D,
   PerspectiveCamera,
@@ -17,8 +16,10 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { isInside } from "../../house/geometry.ts";
 import type { House } from "../../house/house.ts";
-import type { Floor, PlanPoint, Room } from "../../house/schema.ts";
-import { findStandpoint } from "../../house/walking.ts";
+import type { Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
+import { findStandpoint, spotAhead } from "../../house/walking.ts";
+import type { Selection } from "../design/selection.ts";
+import { Arranger, type ArrangerEvents, type PickedPiece } from "./arranger.ts";
 import {
   buildCableMarker,
   buildDeviceMarker,
@@ -27,14 +28,15 @@ import {
   type Marker,
 } from "./electrical.ts";
 import { buildFurniture } from "./furniture.ts";
-import { themeColor } from "./materials.ts";
-import { buildStorey } from "./rooms.ts";
+import { disposeMaterial, themeColor } from "./materials.ts";
+import { applyDesign, buildStorey, type Surface } from "./rooms.ts";
+import { buildSelectionFrame } from "./selectionFrame.ts";
 import { WalkControls } from "./walkControls.ts";
 
 export type Layer = "furniture" | "devices" | "cables";
 export type Angle = "top" | "free";
 
-export interface SceneEvents {
+export interface SceneEvents extends ArrangerEvents {
   /** A device or cable was clicked, or nothing while something was selected. */
   onSelect(id: string | undefined): void;
   /** The visitor wants to enter a room or has walked into it. */
@@ -51,13 +53,18 @@ const CLICK_TOLERANCE_PIXELS = 6;
 const HIDDEN_BEHIND_WALL_M = 0.3;
 /** Almost vertical; exactly vertical would leave the turning direction undefined. */
 const TOP_VIEW_DIRECTION = new Vector3(0, 1, 0.001).normalize();
+/** Below the middle of the picture, in the range from -1 to 1. */
+const NEW_PIECE_AIM = new Vector2(0, -0.3);
 const FREE_VIEW_DIRECTION = new Vector3(0.35, 1, 0.75).normalize();
 
 interface StoreyContent {
   root: Group;
   walls: Mesh[];
   floors: Map<Mesh, string>;
+  surfaces: Map<Mesh, Surface>;
   layers: Record<Layer, Group>;
+  /** Furniture per room, so that one room can be furnished again without the others. */
+  furniture: Map<string, Group>;
   markers: Marker[];
 }
 
@@ -70,6 +77,10 @@ export class HouseScene {
   readonly #controls: OrbitControls;
   readonly #walk: WalkControls;
   readonly #events: SceneEvents;
+  readonly #arranger: Arranger;
+  readonly #designs: Map<string, RoomDesign>;
+  readonly #pieces = new Map<Object3D, PickedPiece>();
+  #selectionFrame?: Object3D;
   readonly #hiddenLayers = new Set<Layer>();
   #content?: StoreyContent;
   #floor?: Floor;
@@ -84,6 +95,7 @@ export class HouseScene {
     this.#host = host;
     this.#events = events;
     this.#house = house;
+    this.#designs = new Map(house.designs.map((design) => [design.room, design]));
     this.#renderer = new WebGLRenderer({ antialias: true });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     host.prepend(this.#renderer.domElement);
@@ -99,6 +111,16 @@ export class HouseScene {
 
     this.#walk = new WalkControls(this.#camera, this.#renderer.domElement, () =>
       this.#requestFrame(),
+    );
+    this.#arranger = new Arranger(
+      host,
+      {
+        camera: this.#camera,
+        aimAt: (event) => this.#aimAt(event),
+        pieces: () => (this.#content?.layers.furniture.visible ? this.#pieces : new Map()),
+        surfaces: () => this.#content?.surfaces ?? new Map(),
+      },
+      events,
     );
     this.#listenForClicks();
     this.#followTheme();
@@ -118,6 +140,48 @@ export class HouseScene {
     this.#applyHighlights();
   }
 
+  /** While arranging, clicks select walls, floors and furniture instead of devices. */
+  setArranging(isArranging: boolean): void {
+    this.#arranger.isActive = isArranging;
+  }
+
+  showDesign(design: RoomDesign): void {
+    const previous = this.#designs.get(design.room);
+    this.#designs.set(design.room, design);
+    if (!this.#content) return;
+    const isRepainted = previous?.floor !== design.floor || previous?.walls !== design.walls;
+    if (isRepainted) {
+      applyDesign(this.#content.surfaces, design, () => this.#requestFrame());
+    }
+    const room = this.#floor?.rooms.find((candidate) => candidate.id === design.room);
+    if (room) this.#furnish(this.#content, room);
+    this.#requestFrame();
+  }
+
+  /** Draws a frame around what is being edited. */
+  showSelection(room: Room | undefined, selection: Selection | undefined): void {
+    if (this.#selectionFrame) {
+      this.#selectionFrame.removeFromParent();
+      disposeAll(this.#selectionFrame);
+    }
+    const design = room && this.#designs.get(room.id);
+    this.#selectionFrame =
+      room && selection && this.#floor
+        ? buildSelectionFrame(this.#floor, room, design, selection)
+        : undefined;
+    if (this.#selectionFrame) this.#content?.root.add(this.#selectionFrame);
+    this.#requestFrame();
+  }
+
+  /** A spot in the room that the user is looking at. */
+  spotInView(room: Room): PlanPoint | undefined {
+    if (this.#walk.isActive) return spotAhead(room, this.#walk.standpoint);
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(NEW_PIECE_AIM, this.#camera);
+    const spot = this.#floorSpotAt(raycaster);
+    return spot?.roomId === room.id ? spot.position : undefined;
+  }
+
   setLayerVisible(layer: Layer, isVisible: boolean): void {
     if (isVisible) this.#hiddenLayers.delete(layer);
     else this.#hiddenLayers.add(layer);
@@ -133,7 +197,7 @@ export class HouseScene {
   enterRoom(room: Room): void {
     const isAlreadyThere = this.#walk.isActive && this.#visitedRoomId === room.id;
     if (!this.#floor || isAlreadyThere) return;
-    const design = this.#house.designs.find((candidate) => candidate.room === room.id);
+    const design = this.#designs.get(room.id);
     this.#visitedRoomId = room.id;
     this.#controls.enabled = false;
     this.#setFieldOfView(WALKING_FIELD_OF_VIEW_DEGREES);
@@ -165,17 +229,9 @@ export class HouseScene {
 
   #buildContent(floor: Floor): StoreyContent {
     const redraw = () => this.#requestFrame();
-    const storey = buildStorey(floor, this.#house.designs, redraw);
+    const storey = buildStorey(floor, [...this.#designs.values()], redraw);
     const layers = { furniture: new Group(), devices: new Group(), cables: new Group() };
 
-    for (const room of floor.rooms) {
-      const design = this.#house.designs.find((candidate) => candidate.room === room.id);
-      const pieces = design?.furniture ?? [];
-      addAll(
-        layers.furniture,
-        pieces.map((piece) => buildFurniture(piece, room)),
-      );
-    }
     const deviceMarkers = this.#buildDeviceMarkers(floor);
     const cableMarkers = this.#house.cables
       .filter((cable) => cable.route?.floor === floor.id)
@@ -193,13 +249,36 @@ export class HouseScene {
     const root = new Group();
     root.scale.setScalar(METRES_PER_CM);
     root.add(storey.group, ...Object.values(layers));
-    return {
+    const content: StoreyContent = {
       root,
       walls: storey.walls,
       floors: storey.floors,
+      surfaces: storey.surfaces,
       layers,
+      furniture: new Map(),
       markers: [...deviceMarkers, ...cableMarkers],
     };
+    this.#pieces.clear();
+    for (const room of floor.rooms) this.#furnish(content, room);
+    return content;
+  }
+
+  /** Replaces all furniture of a room. */
+  #furnish({ layers, furniture }: StoreyContent, room: Room): void {
+    const previous = furniture.get(room.id);
+    if (previous) {
+      previous.traverse((object) => this.#pieces.delete(object));
+      previous.removeFromParent();
+      disposeAll(previous);
+    }
+    const roomGroup = new Group();
+    this.#designs.get(room.id)?.furniture.forEach((piece, index) => {
+      const model = buildFurniture(piece, room);
+      for (const part of model.children) this.#pieces.set(part, { room, index, piece });
+      roomGroup.add(model);
+    });
+    furniture.set(room.id, roomGroup);
+    layers.furniture.add(roomGroup);
   }
 
   #buildDeviceMarkers(floor: Floor): Marker[] {
@@ -251,7 +330,9 @@ export class HouseScene {
     });
     canvas.addEventListener("pointerup", (event) => {
       const distance = pressedAt.distanceTo(new Vector2(event.clientX, event.clientY));
-      if (distance <= CLICK_TOLERANCE_PIXELS) this.#handleClick(event);
+      if (distance > CLICK_TOLERANCE_PIXELS) return;
+      if (this.#arranger.isActive) this.#arranger.pickSurface(event);
+      else this.#handleClick(event);
     });
   }
 
@@ -371,10 +452,8 @@ function addAll(parent: Group, children: Object3D[]): void {
 /** Frees graphics memory; three.js does not do that on its own. */
 function disposeAll(root: Object3D): void {
   root.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const mesh = object as Mesh<BufferGeometry, Material & { map?: { dispose(): void } | null }>;
-    mesh.geometry.dispose();
-    mesh.material.map?.dispose();
-    mesh.material.dispose();
+    if (!(object instanceof Mesh || object instanceof LineSegments)) return;
+    object.geometry.dispose();
+    disposeMaterial(object);
   });
 }
