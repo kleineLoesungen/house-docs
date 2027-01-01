@@ -112,6 +112,7 @@ devices:
       type: light,
       name: Deckenlicht Flur,
       power_from: ACT-01/4,
+      power_certainty: assumed, # am Schrank noch nicht geprüft
       controlled_by: [M-EG-01],
       location: { room: hall, ceiling: [196, 106] },
     }

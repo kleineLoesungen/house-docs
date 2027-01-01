@@ -107,6 +107,7 @@ devices:
 | ------------------------- | -------------------------------------------------------------------------------------------------- |
 | `type`                    | siehe unten                                                                                        |
 | `power_from`              | wovon das Gerät direkt gespeist wird. Durchgeschleifte Steckdosen zeigen auf die vorige Steckdose. |
+| `power_certainty`         | `assumed`, wenn nur vermutet ist, woran das Gerät hängt. Gilt auch für alles dahinter.             |
 | `controlled_by`           | Schalter, Taster oder Sensoren                                                                     |
 | `channels`                | Anzahl Kanäle eines Aktors. Verweise brauchen dann den Kanal: `ACT-01/2`                           |
 | `rating`, `model`, `note` | freier Text, z. B. `B16`                                                                           |

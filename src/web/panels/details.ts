@@ -2,17 +2,22 @@
 import type { House } from "../../house/house.ts";
 import {
   controlledBy,
+  fedBy,
   fedDirectlyBy,
   indexDevices,
+  isPowerAssumed,
+  OVERCURRENT_PROTECTION,
   parseReference,
   traceToSupply,
 } from "../../house/power.ts";
-import type { Cable, Device, Panel } from "../../house/schema.ts";
+import type { Cable, Device, DeviceType, Panel } from "../../house/schema.ts";
 import { DEVICE_TYPE_NAMES, UI } from "../../texts/de.ts";
 import { button, type Child, element } from "../dom.ts";
-import { deviceName, roomNameOfDevice } from "../names.ts";
+import { deviceTitle, roomNameOfDevice, titleOf } from "../names.ts";
+import { renderBar } from "../windowBar.ts";
 
 const TEXT = UI.details;
+const PROTECTION: ReadonlySet<DeviceType> = new Set(["rcd", ...OVERCURRENT_PROTECTION]);
 
 export interface DetailsActions {
   select(id: string): void;
@@ -47,13 +52,15 @@ function renderDevice(house: House, device: Device, actions: DetailsActions): HT
   return element(
     "aside",
     "details",
-    renderHeader(deviceName(device), device.id, actions),
+    renderBar(deviceTitle(house, device), actions.close),
+    element("p", "id", device.id),
     renderFacts([
       [TEXT.type, DEVICE_TYPE_NAMES[device.type]],
       [TEXT.rating, device.rating],
       [TEXT.model, device.model],
       [TEXT.room, roomNameOfDevice(house, device)],
       [TEXT.position, describeLocation(house, device)],
+      [TEXT.affectedRooms, affectedRooms(house, device)],
       [TEXT.note, device.note],
     ]),
     isPlaced ? button(TEXT.show, () => actions.showInRoom(device.id)) : undefined,
@@ -61,9 +68,19 @@ function renderDevice(house: House, device: Device, actions: DetailsActions): HT
     renderDeviceList(house, TEXT.feeds, fedDirectlyBy(house.devices, device.id), actions),
     renderDeviceList(house, TEXT.controlledBy, controllers, actions),
     renderDeviceList(house, TEXT.controls, controlledBy(house.devices, device.id), actions),
-    renderCableList(cables, actions),
+    renderCableList(house, cables, actions),
     renderPhotos(device.photos),
   );
+}
+
+/** Rooms in which something goes dead when this device is switched off. */
+function affectedRooms(house: House, device: Device): string | undefined {
+  if (!PROTECTION.has(device.type)) return undefined;
+  const consumers = fedBy(house.devices, device.id).filter(
+    ({ location }) => location && "room" in location,
+  );
+  const names = consumers.map((consumer) => roomNameOfDevice(house, consumer));
+  return [...new Set(names)].join(", ") || undefined;
 }
 
 function renderPanel(house: House, panel: Panel, actions: DetailsActions): HTMLElement {
@@ -75,14 +92,15 @@ function renderPanel(house: House, panel: Panel, actions: DetailsActions): HTMLE
   return element(
     "aside",
     "details",
-    renderHeader(panel.name, panel.id, actions),
+    renderBar(panel.name, actions.close),
+    element("p", "id", panel.id),
     renderFacts([
       [TEXT.position, withCertainty(TEXT.onWall(wall, offset, height), panel.location.certainty)],
       [TEXT.note, panel.note],
     ]),
     button(TEXT.show, () => actions.showInRoom(panel.id)),
     renderDeviceList(house, UI.views.electrical, inside, actions),
-    renderCableList(cables, actions),
+    renderCableList(house, cables, actions),
     renderPhotos(panel.photos),
   );
 }
@@ -102,7 +120,8 @@ function renderCable(house: House, cable: Cable, actions: DetailsActions): HTMLE
   return element(
     "aside",
     "details",
-    renderHeader(UI.cable, cable.id, actions),
+    renderBar(UI.cable, actions.close),
+    element("p", "id", cable.id),
     renderFacts([
       [TEXT.cableType, cable.type],
       [TEXT.route, UI.certainty[cable.route?.certainty ?? "none"]],
@@ -112,11 +131,6 @@ function renderCable(house: House, cable: Cable, actions: DetailsActions): HTMLE
     ...ends,
     renderPhotos(cable.photos),
   );
-}
-
-function renderHeader(name: string, id: string, actions: DetailsActions): HTMLElement {
-  const title = element("div", "entry", element("h2", "", name), element("span", "id", id));
-  return element("header", "", title, button(UI.close, actions.close));
 }
 
 function renderFacts(facts: [label: string, value: string | undefined][]): HTMLElement {
@@ -144,17 +158,19 @@ function withCertainty(position: string, certainty: "known" | "assumed" | undefi
 }
 
 function renderChain(house: House, device: Device, actions: DetailsActions): HTMLElement {
-  const { steps, end } = traceToSupply(indexDevices(house.devices), device);
+  const devices = indexDevices(house.devices);
+  const { steps, end } = traceToSupply(devices, device);
   const entries = steps.map((step) => {
     const channel = step.channel === undefined ? undefined : TEXT.channel(step.channel);
     const extra = [channel, step.device.rating].filter((text) => text !== undefined).join(", ");
-    return element("li", "", deviceButton(step.device, extra, actions));
+    return element("li", "", deviceButton(house, step.device, extra, actions));
   });
   return element(
     "section",
     "",
     element("h3", "", TEXT.chain),
     element("ol", "chain", ...entries),
+    isPowerAssumed(devices, device) ? element("p", "muted", TEXT.chainAssumed) : undefined,
     end === "supply" ? undefined : element("p", "muted", TEXT.chainOpen),
   );
 }
@@ -167,7 +183,7 @@ function renderDeviceList(
 ): HTMLElement | undefined {
   if (devices.length === 0) return undefined;
   const entries = devices.map((device) =>
-    element("li", "", deviceButton(device, roomNameOfDevice(house, device) ?? "", actions)),
+    element("li", "", deviceButton(house, device, "", actions)),
   );
   return element("section", "", element("h3", "", heading), element("ul", "list", ...entries));
 }
@@ -180,19 +196,30 @@ function renderPanelLink(heading: string, panel: Panel, actions: DetailsActions)
 
 /** Button that selects a device; the second line shows its id and one more fact. */
 export function deviceButton(
+  house: House,
   device: Device,
   extra: string,
   actions: Pick<DetailsActions, "select">,
 ): HTMLButtonElement {
   const secondLine: Child = element("span", "id", [device.id, extra].filter(Boolean).join(" · "));
-  return button([deviceName(device), secondLine], () => actions.select(device.id), "entry");
+  const node = button(
+    [deviceTitle(house, device), secondLine],
+    () => actions.select(device.id),
+    "entry",
+  );
+  node.dataset.id = device.id;
+  return node;
 }
 
-function renderCableList(cables: Cable[], actions: DetailsActions): HTMLElement | undefined {
+function renderCableList(
+  house: House,
+  cables: Cable[],
+  actions: DetailsActions,
+): HTMLElement | undefined {
   if (cables.length === 0) return undefined;
   const entries = cables.map((cable) => {
     const route = `${TEXT.route} ${UI.certainty[cable.route?.certainty ?? "none"]}`;
-    const label = [`${cable.from} → ${cable.to}`, element("span", "id", `${cable.id} · ${route}`)];
+    const label = [titleOf(house, cable.id), element("span", "id", `${cable.id} · ${route}`)];
     return element(
       "li",
       "",

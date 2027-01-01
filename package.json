@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@fontsource-variable/grandstander": "6.0.2",
     "@redocly/cli": "2.99.0",
     "@types/node": "26.6.12",
     "@types/three": "0.188.0",

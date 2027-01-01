@@ -10,21 +10,28 @@ import { DesignPanel } from "./design/designPanel.ts";
 import { DesignStore } from "./design/designStore.ts";
 import type { Selection } from "./design/selection.ts";
 import { renderVariantButtons } from "./design/variantList.ts";
-import { button, choiceButtons, element } from "./dom.ts";
+import { button, choiceButtons, element, markSelected } from "./dom.ts";
 import { renderMeasureBox } from "./measureBox.ts";
 import { type Measured, measureDeviceOrPanel, measureSelection } from "./measureTarget.ts";
 import { renderRoomItems } from "./panels/roomItems.ts";
 import type { Picked } from "./scene/arranger.ts";
 import type { Highlight } from "./scene/electrical.ts";
 import { type Angle, HouseScene, type Layer, type SceneEvents } from "./scene/houseScene.ts";
+import { renderBar } from "./windowBar.ts";
 
 type View = Angle | "inside";
 
+/** Stands for the whole storey in the list of rooms. Ids of rooms are never empty. */
+const WHOLE_FLOOR = "";
 const LAYERS: Layer[] = ["furniture", "devices", "cables"];
 
 export interface RoomsView {
   node: HTMLElement;
   enterRoom(roomId: string): void;
+  /** Shows the whole storey again. */
+  leaveRoom(): void;
+  /** The room that is shown, or undefined for a whole storey. */
+  shownRoomId(): string | undefined;
   /**
    * Leads to a device, panel or cable. Something inside a panel is shown at that panel. Does nothing
    * for things without a place.
@@ -43,6 +50,7 @@ export function createRoomsView(
   house: House,
   { revisions, textures }: DesignData,
   onSelect: (id: string | undefined) => void,
+  onRoomChange: () => void,
 ): RoomsView {
   const stage = element("div", "stage");
   const scene = createScene(stage, house, {
@@ -103,6 +111,7 @@ export function createRoomsView(
   let room: Room | undefined;
   let view: View = "free";
   const hint = element("p", "hint");
+  const title = element("span", "");
 
   const floorButtons = choiceButtons(
     house.floors.map((value) => ({ value, label: value.name })),
@@ -124,6 +133,9 @@ export function createRoomsView(
     },
   );
   const roomList = element("div", "group");
+  let listedFloor: Floor | undefined;
+  /** Room whose things are listed. The list stays as it is while the room does, to keep its place. */
+  let listedRoom: Room | undefined;
   const itemHost = element("section", "");
   const variantHost = element("section", "variants");
   const measureHost = element("div", "measure-host");
@@ -146,12 +158,14 @@ export function createRoomsView(
     else scene?.frame(nextRoom?.corners ?? nextFloor.outline, fromOutside(view));
     floorButtons.setActive(nextFloor);
     viewButtons.setActive(view);
+    title.textContent = room ? `${room.name}, ${floor.name}` : floor.name;
     showHint();
     showSelection();
     showMeasurement();
     renderRoomList();
     renderItemList();
     renderVariants();
+    onRoomChange();
   }
 
   function showVariant(name: string): void {
@@ -172,14 +186,16 @@ export function createRoomsView(
   }
 
   function renderRoomList(): void {
-    if (!floor) return;
-    const shownFloor = floor;
+    if (floor && floor !== listedFloor) listRoomsOf(floor);
+    listedFloor = floor;
+    markSelected(roomList, room?.id ?? WHOLE_FLOOR);
+  }
+
+  function listRoomsOf(shownFloor: Floor): void {
     roomList.replaceChildren(
-      roomButton(UI.wholeFloor, room === undefined, () =>
-        show(shownFloor, undefined, fromOutside(view)),
-      ),
+      roomButton(WHOLE_FLOOR, UI.wholeFloor, () => show(shownFloor, undefined, fromOutside(view))),
       ...shownFloor.rooms.map((candidate) =>
-        roomButton(candidate.name, candidate === room, () => {
+        roomButton(candidate.id, candidate.name, () => {
           dropSelectionOutside(candidate.id);
           // While arranging, the chosen view stays, for example the one from above.
           show(shownFloor, candidate, isArranging ? view : "inside");
@@ -189,11 +205,18 @@ export function createRoomsView(
   }
 
   function renderItemList(): void {
-    const items = room && !isArranging ? listItemsInRoom(house, room.id) : [];
+    const roomToList = isArranging ? undefined : room;
+    if (roomToList !== listedRoom) listItemsOf(roomToList);
+    listedRoom = roomToList;
+    markSelected(itemHost, selectedId);
+  }
+
+  function listItemsOf(roomToList: Room | undefined): void {
+    const items = roomToList ? listItemsInRoom(house, roomToList.id) : [];
     itemHost.hidden = items.length === 0;
     itemHost.replaceChildren(
       element("h3", "", UI.roomItems(items.length)),
-      renderRoomItems(items, selectedId, ({ id }) => {
+      renderRoomItems(items, ({ id }) => {
         onSelect(id);
         goTo(id);
       }),
@@ -215,8 +238,6 @@ export function createRoomsView(
     }
     if (isArranging) setArranging(false);
     show(found.floor, found.room, "inside", spotOf(found.floor, found.room, item));
-    // On a phone the list is below the picture.
-    stage.scrollIntoView({ block: "nearest" });
   }
 
   function showFloorOfCable(id: string): void {
@@ -292,25 +313,32 @@ export function createRoomsView(
   const controls = element(
     "div",
     "controls",
-    element("section", "", element("h3", "", UI.floors), floorButtons.node),
-    element("section", "", element("h3", "", UI.roomsHeading), roomList),
+    renderBar(UI.roomsHeading),
+    floorButtons.node,
+    roomList,
     itemHost,
     variantHost,
     renderLayerSwitches((layer, isVisible) => scene?.setLayerVisible(layer, isVisible)),
   );
-  const node = element("div", "rooms", controls, stage, designPanel.node);
+  // Beside the design panel this bar tells which room is being furnished.
+  const picture = element("section", "picture", renderBar(title), stage);
+  const node = element("div", "rooms", controls, picture, designPanel.node);
   if (floor) show(floor, undefined, view);
   setArranging(false);
 
   return {
     node,
     enterRoom: (roomId) => showRoom(roomId, "inside"),
+    leaveRoom: () => {
+      if (floor && room) show(floor, undefined, fromOutside(view));
+    },
+    shownRoomId: () => room?.id,
     goTo,
     showSelected: (id, highlights) => {
       selectedId = id;
       if (id !== undefined) measuredTarget = undefined;
       scene?.setHighlights(highlights);
-      renderItemList();
+      markSelected(itemHost, id);
       showMeasurement();
     },
   };
@@ -336,9 +364,9 @@ function createScene(
   }
 }
 
-function roomButton(label: string, isActive: boolean, onClick: () => void): HTMLButtonElement {
+function roomButton(id: string, label: string, onClick: () => void): HTMLButtonElement {
   const node = button(label, onClick);
-  node.ariaPressed = String(isActive);
+  node.dataset.id = id;
   return node;
 }
 
