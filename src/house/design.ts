@@ -23,6 +23,7 @@ const NEW_PIECES: Record<FurnitureType, NewPiece> = {
   plant: { size: [50, 50, 120] },
   box: { size: [60, 60, 90], color: "#dfe3dc" },
   stairs: { size: [100, 300, 260], color: "#b08a5e" },
+  open_stairs: { size: [100, 300, 260], color: "#b08a5e" },
   wall_board: { size: [100, 22, 4], color: "#f4f1ea", lift: 150 },
   wall_cabinet: { size: [80, 36, 60], color: "#f1eee6", lift: 150 },
   kitchen_unit: { size: [180, 60, 92], color: "#f1eee6" },

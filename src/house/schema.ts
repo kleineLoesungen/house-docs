@@ -191,6 +191,7 @@ export const FURNITURE_TYPES = [
   "lamp",
   "plant",
   "stairs",
+  "open_stairs",
   "wall_board",
   "wall_cabinet",
   "kitchen_unit",

@@ -16,6 +16,7 @@ const DEFAULT_COLOR = "#b9aa94";
 const PLANT_COLOR = "#5d8a5b";
 const LEG_CM = 5;
 const STEP_HEIGHT_CM = 18;
+const TREAD_THICKNESS_CM = 5;
 const MIN_PART_CM = 0.1;
 
 /** Box in fractions of the furniture size: x and z from -0.5 to 0.5, y from 0 to 1. */
@@ -152,6 +153,8 @@ function partsOf(piece: Furniture): Part[] {
       return tableParts(piece);
     case "stairs":
       return stairParts(piece);
+    case "open_stairs":
+      return openStairParts(piece);
     case "plant":
     case "lamp":
     case "custom":
@@ -188,6 +191,16 @@ function stairParts({ size: [, , height] }: Furniture): Part[] {
     center: [0, (index + 1) / count / 2, 0.5 - (index + 0.5) / count],
     size: [1, (index + 1) / count, 1 / count],
     shade: index % 2 === 0 ? 1 : 0.9,
+  }));
+}
+
+/** Only the treads, so that the space below stays visible. */
+function openStairParts(piece: Furniture): Part[] {
+  const thickness = TREAD_THICKNESS_CM / piece.size[2];
+  return stairParts(piece).map(({ center: [x, , z], size: [width, top, depth], shade }) => ({
+    center: [x, top - thickness / 2, z],
+    size: [width, thickness, depth],
+    shade,
   }));
 }
 
