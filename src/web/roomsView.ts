@@ -78,6 +78,7 @@ export function createRoomsView(
       showSelection();
     },
     onShowVariant: showVariant,
+    roomHeight: (shownRoom) => findRoom(house, shownRoom.id)?.floor.height ?? 0,
     spotInView: (shownRoom) => scene?.spotInView(shownRoom),
   });
   store.onChange((design) => {

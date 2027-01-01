@@ -195,7 +195,7 @@ furniture:
 - **Streifen** wiederholen sich ab der linken Ecke bzw. ab dem Boden. Ein gestrichener Sockel entsteht, wenn die Breiten zusammen die Raumhöhe ergeben (110 + 140 bei 250).
 - **Farben** immer in Anführungszeichen, sonst liest YAML das `#` als Kommentar.
 - **Möbel:** `position` ist die Mitte ab der ersten Raumecke, `size` ist Breite, Tiefe, Höhe. Bei `rotation: 0` zeigt die Vorderseite auf dem Plan nach unten, positive Werte drehen im Uhrzeigersinn. `lift` hebt das Möbel an, z. B. für Hängeschränke. `locked: true` schützt feste Teile wie Treppen davor, in der App versehentlich verschoben zu werden.
-- Möbeltypen: `box`, `sofa`, `bed`, `table`, `chair`, `cabinet`, `shelf`, `rug`, `tv`, `lamp`, `plant`, `stairs`, `wall_board` (Wandbrett), `wall_cabinet` (Hängeschrank), `kitchen_unit` (Küchenzeile), `custom` (eigenes Objekt)
+- Möbeltypen: `box`, `sofa`, `bed`, `table`, `chair`, `cabinet`, `shelf`, `rug`, `tv`, `lamp`, `plant`, `stairs`, `wall_board` (Wandbrett), `wall_cabinet` (Hängeschrank), `kitchen_unit` (Küchenzeile), `drywall` (Trockenbauwand, zum Beispiel als Raumteiler oder Vorsatzwand), `custom` (eigenes Objekt)
 - **Eigene Objekte** bestehen aus 1 bis 60 Teilen, `shape` ist `box` oder `cylinder`. `position` ist der Abstand des Teils von der linken, hinteren und unteren Kante des Objekts, `size` ist Breite, Tiefe, Höhe. Die `size` des Objekts selbst muss alle Teile umfassen; in der App wird sie berechnet.
 
 ```yaml

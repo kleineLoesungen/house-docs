@@ -194,6 +194,7 @@ export const FURNITURE_TYPES = [
   "wall_board",
   "wall_cabinet",
   "kitchen_unit",
+  "drywall",
   /** Built by the user from `parts`. */
   "custom",
 ] as const;

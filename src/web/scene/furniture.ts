@@ -158,6 +158,7 @@ function partsOf(piece: Furniture): Part[] {
       return [];
     case "box":
     case "wall_board":
+    case "drywall":
     case "rug":
       return BOX;
   }

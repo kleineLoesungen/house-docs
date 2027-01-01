@@ -172,6 +172,7 @@ export const UI = {
     wall_board: "Wandbrett",
     wall_cabinet: "Hängeschrank",
     kitchen_unit: "Küchenzeile",
+    drywall: "Trockenbauwand",
     custom: "Eigenes Objekt",
   },
   variants: {

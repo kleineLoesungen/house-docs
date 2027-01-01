@@ -23,6 +23,7 @@ export interface DesignPanelOptions {
   /** The user picked something in the panel. */
   onSelect: (selection: Selection | undefined) => void;
   onShowVariant: (name: string) => void;
+  roomHeight(room: Room): number;
   /** Visible spot on the floor of the room, in plan coordinates, where a new piece fits. */
   spotInView: (room: Room) => PlanPoint | undefined;
 }
@@ -147,7 +148,7 @@ export class DesignPanel {
     const newPieces = [
       ...FURNITURE_OPTIONS.map(({ value, label }) => ({
         label,
-        piece: createPiece(value, [0, 0]),
+        piece: createPiece(value, [0, 0], this.#options.roomHeight(room)),
       })),
       ...collectOwnObjects(this.#options.store.all()).map((piece) => ({
         label: TEXTS.ownObject(pieceLabel(piece)),
