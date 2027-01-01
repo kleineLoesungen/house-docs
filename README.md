@@ -35,6 +35,8 @@ Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eig
 - **Suche** in der Kopfzeile: ID, Name, Art oder Raum eintippen, zum Beispiel `S-EG-04` oder `Steckdose Bad`. Die Eingabetaste nimmt den ersten Treffer. Die App geht in den Raum und stellt dich davor; Geräte im Verteiler zeigt sie unter „Elektrik“.
 - **Elemente:** Unter der Raumauswahl steht, was im gewählten Raum eingebaut ist, mit Höhe und dem Hinweis, was nur geschätzt ist oder noch fehlt.
 
+„Elektrik“ zeigt die **Stromkreise** als Baum: Hausanschluss, FI, Sicherung, Raum, Geräte. Klick auf Sicherung oder FI hebt hervor, was beim Abschalten ohne Strom ist, Klick auf ein Gerät den Weg zurück. „Zuordnung vermutet“ steht an allem, was in den Dateien mit `power_certainty: assumed` eingetragen ist. Unter **Verteiler** siehst du die Schränke Reihe für Reihe.
+
 Das 3D-Bild folgt der Auswahl, egal ob du etwas suchst oder in Details, „Elektrik“ oder „Prüfung“ anklickst. Wechselst du selbst in einen anderen Raum, wird die Auswahl aufgehoben.
 
 Ausgewähltes ist rot markiert, was an derselben Stromkette hängt, orange.

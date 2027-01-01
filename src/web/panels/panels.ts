@@ -4,14 +4,14 @@ import { fedBy, findCircuit, indexDevices, OVERCURRENT_PROTECTION } from "../../
 import type { Device, Panel, PanelLocation } from "../../house/schema.ts";
 import { UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
-import { deviceName, roomNameOfDevice } from "../names.ts";
+import { deviceName, deviceTitle } from "../names.ts";
 import { deviceButton } from "./details.ts";
 
 const MIN_MODULES_PER_RAIL = 12;
 
 type MountedDevice = Device & { location: PanelLocation };
 
-export function renderElectrical(
+export function renderPanels(
   house: House,
   selectedId: string | undefined,
   select: (id: string) => void,
@@ -58,6 +58,7 @@ function renderPanel(
     "panel",
     element("h2", "", title),
     ...renderRails(
+      house,
       mounted.filter((device) => !isTerminal(device)),
       selectedId,
       select,
@@ -72,6 +73,7 @@ function isMounted(device: Device): device is MountedDevice {
 }
 
 function renderRails(
+  house: House,
   mounted: MountedDevice[],
   selectedId: string | undefined,
   select: (id: string) => void,
@@ -87,7 +89,7 @@ function renderRails(
   const rails = railNumbers.map((railNumber) => {
     const modules = placed
       .filter(({ location }) => location.rail === railNumber)
-      .map((device) => renderModule(device, device.id === selectedId, select));
+      .map((device) => renderModule(house, device, device.id === selectedId, select));
     const rail = element("div", "rail", ...modules);
     rail.style.gridTemplateColumns = `repeat(${moduleCount}, 1fr)`;
     rail.ariaLabel = UI.rail(railNumber);
@@ -96,11 +98,12 @@ function renderRails(
   });
   if (unplaced.length === 0) return rails;
 
-  const rest = unplaced.map((device) => deviceButton(device, "", { select }));
+  const rest = unplaced.map((device) => deviceButton(house, device, "", { select }));
   return [...rails, element("div", "group", element("span", "muted", UI.notPlaced), ...rest)];
 }
 
 function renderModule(
+  house: House,
   device: MountedDevice,
   isSelected: boolean,
   select: (id: string) => void,
@@ -111,6 +114,7 @@ function renderModule(
   ];
   const className = isSelected ? "module is-selected" : "module";
   const node = button(label, () => select(device.id), className);
+  node.title = deviceTitle(house, device);
   node.dataset.type = device.type;
   node.style.gridColumn = `${device.location.slot} / span ${device.location.modules}`;
   node.style.gridRow = "1";
@@ -168,14 +172,14 @@ function renderSourceCard(
   select: (id: string) => void,
 ): HTMLElement {
   const entries = consumers.map((device) =>
-    element("li", "", deviceButton(device, roomNameOfDevice(house, device) ?? "", { select })),
+    element("li", "", deviceButton(house, device, "", { select })),
   );
   const summary = consumers.length === 0 ? UI.circuitEmpty : UI.deviceCount(consumers.length);
   const origin = source.power_from ?? (isTerminal(source) ? UI.withoutPower : "");
   return element(
     "article",
     "circuit",
-    deviceButton(source, source.rating ?? origin, { select }),
+    deviceButton(house, source, source.rating ?? origin, { select }),
     element("p", "muted", summary),
     element("ul", "list", ...entries),
   );

@@ -14,6 +14,7 @@ import {
   findCircuit,
   findFeedingPanel,
   indexDevices,
+  POWER_OPTIONAL,
   parseReference,
   traceToSupply,
 } from "./power.ts";
@@ -72,14 +73,6 @@ const BEFORE_PROTECTION: ReadonlySet<DeviceType> = new Set([
   "breaker",
   "rcbo",
   "fuse",
-]);
-/** May run on battery, radio or bus power or be out of use, and therefore need no `power_from`. */
-const POWER_OPTIONAL: ReadonlySet<DeviceType> = new Set([
-  "supply",
-  "switch",
-  "sensor",
-  "terminal",
-  "other",
 ]);
 
 /** Distance of two sockets in one frame: 7.1 cm, with some tolerance for measuring. */

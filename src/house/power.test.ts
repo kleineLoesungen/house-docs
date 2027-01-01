@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fedBy, findCircuit, indexDevices, traceToSupply } from "./power.ts";
+import { fedBy, findCircuit, indexDevices, isPowerAssumed, traceToSupply } from "./power.ts";
 import { testDevice, testHouse } from "./testHouse.ts";
 
 const { devices } = testHouse();
@@ -45,4 +45,12 @@ test("switching off the breaker affects everything behind it", () => {
 
 test("the circuit of a device is its nearest breaker", () => {
   assert.equal(findCircuit(index, lamp)?.id, "breaker");
+});
+
+test("an assumption about the actuator also applies to the lamp behind it", () => {
+  assert.equal(isPowerAssumed(index, lamp), false);
+  const withAssumption = devices.map((device) =>
+    device.id === "actuator" ? { ...device, power_certainty: "assumed" as const } : device,
+  );
+  assert.equal(isPowerAssumed(indexDevices(withAssumption), lamp), true);
 });

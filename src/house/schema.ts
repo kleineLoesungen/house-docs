@@ -77,6 +77,9 @@ export const DEVICE_TYPES = [
   "other",
 ] as const;
 
+/** "assumed" marks what was read from a plan or guessed instead of measured or tested. */
+const certainty = z.enum(["known", "assumed"]);
+
 const deviceFields = {
   id,
   type: z.enum(DEVICE_TYPES),
@@ -84,14 +87,12 @@ const deviceFields = {
   model: z.string().optional(),
   rating: z.string().optional(),
   power_from: reference.optional(),
+  power_certainty: certainty.optional(),
   controlled_by: z.array(reference).default([]),
   channels: z.number().int().positive().optional(),
   note: z.string().optional(),
   photos: z.array(assetPath).default([]),
 };
-
-/** "assumed" marks positions that were read from a plan or guessed instead of measured. */
-const certainty = z.enum(["known", "assumed"]);
 
 const wallLocation = z.strictObject({
   room: id,

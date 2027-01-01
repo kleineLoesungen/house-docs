@@ -3,6 +3,15 @@ import type { Device, DeviceType } from "./schema.ts";
 
 export const OVERCURRENT_PROTECTION: ReadonlySet<DeviceType> = new Set(["breaker", "rcbo", "fuse"]);
 
+/** May run on battery, radio or bus power or be out of use, and therefore need no `power_from`. */
+export const POWER_OPTIONAL: ReadonlySet<DeviceType> = new Set([
+  "supply",
+  "switch",
+  "sensor",
+  "terminal",
+  "other",
+]);
+
 export interface PowerStep {
   device: Device;
   /** Actuator channel through which the previous step is fed. */
@@ -48,6 +57,13 @@ export function traceToSupply(devices: Map<string, Device>, start: Device): Powe
 export function findCircuit(devices: Map<string, Device>, device: Device): Device | undefined {
   const upstream = traceToSupply(devices, device).steps.slice(1);
   return upstream.find((step) => OVERCURRENT_PROTECTION.has(step.device.type))?.device;
+}
+
+/** Whether any step towards the supply is only assumed. */
+export function isPowerAssumed(devices: Map<string, Device>, device: Device): boolean {
+  return traceToSupply(devices, device).steps.some(
+    (step) => step.device.power_certainty === "assumed",
+  );
 }
 
 /** The panel a device is connected to: the nearest one towards the supply. */

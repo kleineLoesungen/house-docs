@@ -513,6 +513,85 @@ button[aria-pressed="true"] .id {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+.modes {
+  padding: 16px 20px 0;
+}
+/* The lines run from each device down to the ones it feeds. */
+.tree ul {
+  margin-left: 14px;
+  padding-left: 20px;
+  border-left: 2px solid var(--line);
+}
+.tree li {
+  position: relative;
+  padding-top: 8px;
+}
+.tree ul > li::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 30px;
+  width: 20px;
+  border-top: 2px solid var(--line);
+}
+.branch {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.branch > .entry {
+  border-left: 5px solid var(--error);
+}
+.branch.is-circuit > .entry {
+  border-left-color: var(--live);
+}
+.loads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+}
+.loads > p {
+  padding-top: 8px;
+}
+.load {
+  min-width: 170px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+}
+.load summary {
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.load .list {
+  margin: 0;
+  padding: 0 8px 8px;
+  border: 0;
+}
+.load .list li {
+  padding: 0;
+}
+.load .list li::before {
+  content: none;
+}
+.assumed {
+  font-size: 0.82em;
+  color: var(--live);
+}
+button[aria-pressed="true"] .assumed {
+  color: inherit;
+}
+.has-selection .tree .entry:not(.is-related),
+.has-selection .load:not(.is-related) summary {
+  opacity: 0.45;
+}
+.has-selection .is-related:is(.entry, .load) {
+  border-color: var(--live);
+}
 .issue {
   display: grid;
   grid-template-columns: 70px 1fr;
@@ -567,6 +646,9 @@ button[aria-pressed="true"] .id {
   }
   .page {
     padding: 16px;
+  }
+  .branch {
+    grid-template-columns: minmax(0, 1fr);
   }
   button {
     min-height: 42px;

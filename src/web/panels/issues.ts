@@ -10,18 +10,20 @@ interface IssueGroup {
   subjects: string[];
 }
 
-/** @param canSelect tells whether a subject is a device, panel or cable that can be opened */
+/** @param titleOf name and place of a device, panel or cable; other subjects cannot be opened */
 export function renderIssues(
   issues: Issue[],
-  canSelect: (id: string) => boolean,
+  titleOf: (id: string) => string | undefined,
   select: (id: string) => void,
 ): HTMLElement {
   if (issues.length === 0) return element("div", "page", element("p", "", UI.issuesNone));
 
   const rows = groupByText(issues).map((group) => {
-    const subjects = group.subjects.map((subject) =>
-      canSelect(subject) ? button(subject, () => select(subject)) : element("span", "id", subject),
-    );
+    const subjects = group.subjects.map((subject) => {
+      const id = element("span", "id", subject);
+      const title = titleOf(subject);
+      return title ? button([title, id], () => select(subject), "entry") : id;
+    });
     return element(
       "li",
       `issue ${group.severity}`,

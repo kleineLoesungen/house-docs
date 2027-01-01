@@ -5,8 +5,9 @@ import { fedBy, indexDevices, parseReference, traceToSupply } from "../house/pow
 import { findRoomItem } from "../house/roomItems.ts";
 import { UI } from "../texts/de.ts";
 import { choiceButtons, element } from "./dom.ts";
+import { createElectricalView } from "./electricalView.ts";
+import { titleOf } from "./names.ts";
 import { renderDetails } from "./panels/details.ts";
-import { renderElectrical } from "./panels/electrical.ts";
 import { renderIssues } from "./panels/issues.ts";
 import { renderSearch } from "./panels/search.ts";
 import { createRoomsView, type DesignData } from "./roomsView.ts";
@@ -43,7 +44,7 @@ async function fetchHouse(): Promise<{ house?: House; issues: Issue[] } & Design
 function showBrokenFiles(host: HTMLElement, issues: Issue[]): void {
   const list = renderIssues(
     issues,
-    () => false,
+    () => undefined,
     () => undefined,
   );
   host.replaceChildren(element("div", "", element("p", "message", UI.noHouse), list));
@@ -52,9 +53,10 @@ function showBrokenFiles(host: HTMLElement, issues: Issue[]): void {
 function showHouse(host: HTMLElement, house: House, issues: Issue[], designData: DesignData): void {
   document.title = house.name;
   let selectedId: string | undefined;
-  let activeView: ViewName = "rooms";
+  let detailsNode: HTMLElement | undefined;
 
   const roomsView = createRoomsView(house, designData, select);
+  const electricalView = createElectricalView(house, open);
   const view = element("main", "view");
   const body = element("div", "body", view);
   const tabs = choiceButtons(
@@ -77,24 +79,19 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
   function select(id: string | undefined): void {
     selectedId = id;
     roomsView.showSelected(id, highlightsFor(house, id));
+    electricalView.showSelected(id);
     showDetails();
-    // The panel drawing marks the selected module, so it has to be drawn again.
-    if (activeView === "electrical") showView("electrical");
   }
 
   function showView(name: ViewName): void {
-    activeView = name;
     tabs.setActive(name);
-    const isSelectable = (id: string): boolean =>
-      [...house.devices, ...house.panels, ...house.cables].some((item) => item.id === id);
     const content = {
       rooms: () => roomsView.node,
-      electrical: () => renderElectrical(house, selectedId, open),
-      issues: () => renderIssues(issues, isSelectable, open),
+      electrical: () => electricalView.node,
+      issues: () => renderIssues(issues, (id) => titleOf(house, id), open),
     }[name]();
-    const scrollTop = view.scrollTop;
     view.replaceChildren(content);
-    view.scrollTop = scrollTop;
+    view.scrollTop = 0;
   }
 
   function showDetails(): void {
@@ -107,7 +104,10 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
             showInRoom,
           });
     body.classList.toggle("has-details", details !== undefined);
-    body.replaceChildren(view, ...(details ? [details] : []));
+    // The view itself stays in the page, otherwise it would lose its scroll position.
+    detailsNode?.remove();
+    if (details) body.append(details);
+    detailsNode = details;
   }
 
   function openFound({ kind, id }: SearchEntry): void {
@@ -128,6 +128,7 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
   }
 
   function showInPanel(): void {
+    electricalView.showPanels();
     showView("electrical");
     view.querySelector(".is-selected")?.scrollIntoView({ block: "center" });
   }

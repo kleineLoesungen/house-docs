@@ -9,6 +9,9 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Räume in 3D aus Grundrissmaßen, mit Türen, Fenstern, Möbeln, Farben, Streifen und Bildtapeten.
 - Stromkette von jeder Steckdose, Leuchte und jedem Rollladen bis zum Hausanschluss.
 - Ansicht der Verteiler mit Stromkreisen.
+- Stromkreise als Baum vom Hausanschluss über FI und Sicherung bis zu Raum und Gerät; eine Auswahl zeigt, was ohne Strom ist.
+- `power_certainty: assumed` kennzeichnet vermutete Zuordnungen, auch bei allem dahinter.
+- Raum oder Verteiler steht bei jedem Gerät, auch in Details, Leitungen und „Prüfung“.
 - Leitungsverlauf in der Wand, getrennt nach bekannt und vermutet, mit Fotos.
 - Prüfung der Dateien auf Fehler und Lücken, in der App und mit `npm run check`.
 - Begehung: im Raum stehen, sich umsehen und durch die Türen in andere Räume laufen.
