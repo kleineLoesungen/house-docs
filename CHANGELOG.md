@@ -10,6 +10,8 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Stromkette von jeder Steckdose, Leuchte und jedem Rollladen bis zum Hausanschluss.
 - Ansicht der Verteiler mit Stromkreisen.
 - Stromkreise als Baum vom Hausanschluss über FI und Sicherung bis zu Raum und Gerät; eine Auswahl zeigt, was ohne Strom ist.
+- Abhängigkeiten im Modell: Stromzufuhr, Versorgtes und Steuerung in eigenen Farben mit Bögen und Legende, auch über Raumverteiler und Geschosse hinweg.
+- Auswählen lässt die Übersicht stehen; in den Raum führen „Im Raum“ und ein Doppelklick auf den Boden.
 - Zurück-Taste führt zum vorigen Raum oder Gerät; nach dem Neuladen steht dieselbe Ansicht da.
 - `power_certainty: assumed` kennzeichnet vermutete Zuordnungen, auch bei allem dahinter.
 - Raum oder Verteiler steht bei jedem Gerät, auch in Details, Leitungen und „Prüfung“.

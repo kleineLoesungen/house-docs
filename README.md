@@ -32,7 +32,7 @@ Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eig
 
 ## Etwas finden
 
-- **Suche** in der Kopfzeile: ID, Name, Art oder Raum eintippen, zum Beispiel `S-EG-04` oder `Steckdose Bad`. Die Eingabetaste nimmt den ersten Treffer. Die App geht in den Raum und stellt dich davor; Geräte im Verteiler zeigt sie unter „Elektrik“.
+- **Suche** in der Kopfzeile: ID, Name, Art oder Raum eintippen, zum Beispiel `S-EG-04` oder `Steckdose Bad`. Die Eingabetaste nimmt den ersten Treffer. Die App zeigt das Gerät im Modell, ohne die Ansicht zu wechseln: von oben markiert, im Raum stehst du davor. Geräte im Verteiler zeigt sie unter „Elektrik“.
 - **Elemente:** Unter der Raumauswahl steht, was im gewählten Raum eingebaut ist, mit Höhe und dem Hinweis, was nur geschätzt ist oder noch fehlt.
 
 „Elektrik“ zeigt die **Stromkreise** als Baum: Hausanschluss, FI, Sicherung, Raum, Geräte. Klick auf Sicherung oder FI hebt hervor, was beim Abschalten ohne Strom ist, Klick auf ein Gerät den Weg zurück. „Zuordnung vermutet“ steht an allem, was in den Dateien mit `power_certainty: assumed` eingetragen ist. Unter **Verteiler** siehst du die Schränke Reihe für Reihe.
@@ -41,7 +41,9 @@ Das 3D-Bild folgt der Auswahl, egal ob du etwas suchst oder in Details, „Elekt
 
 Die Adresse merkt sich Ansicht und Auswahl: Neuladen zeigt dieselbe Stelle, und die Zurück-Taste des Browsers führt zum vorigen Schritt. Die Esc-Taste schließt die Details.
 
-Ausgewähltes ist rot markiert, was an derselben Stromkette hängt, orange.
+Auswählen wechselt nie von der Übersicht in den Raum. Hinein kommst du mit „Im Raum“, „Im Raum zeigen“ oder einem Doppelklick auf den Boden.
+
+**Was hängt zusammen?** Ausgewähltes ist rot, woher der Strom kommt orange, was versorgt wird grün und was schaltet oder geschaltet wird violett; alles andere tritt zurück. Die Bögen in der Übersicht zeigen nur, _dass_ etwas zusammengehört, nicht den Verlauf der Leitung. Geht die Kette in einem anderen Geschoss weiter, führt „Weiter im …“ dorthin.
 
 ## Maße ablesen
 

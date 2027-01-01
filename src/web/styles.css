@@ -333,8 +333,11 @@ input[type="checkbox"] {
   background: var(--surface);
   border-bottom: 1px solid var(--hair);
 }
+.actions .group {
+  gap: 4px;
+}
 .actions button {
-  padding-inline: 9px;
+  padding-inline: 7px;
 }
 .design section + section {
   padding-top: 14px;
@@ -424,6 +427,32 @@ input[type="checkbox"] {
   border: 1px solid var(--hair);
   border-radius: var(--radius);
   pointer-events: none;
+}
+
+.legend-host {
+  position: absolute;
+  left: 12px;
+  bottom: 60px;
+}
+.legend {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  background: var(--surface);
+  border: var(--outline);
+  border-radius: var(--radius);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--on-color);
+  border-radius: 50%;
 }
 
 /* Both would need the same place on a narrow screen. */
@@ -794,6 +823,23 @@ button[aria-pressed="true"] :is(.id, .assumed) {
   .stage > .arrange {
     right: 8px;
   }
+  .legend-host {
+    top: 8px;
+    bottom: auto;
+    left: 8px;
+  }
+  .legend {
+    gap: 4px;
+    padding: 5px 8px;
+    font-size: 0.78rem;
+  }
+  .stage:has(.legend) .hint {
+    display: none;
+  }
+  .legend button {
+    min-height: 32px;
+    padding: 2px 8px;
+  }
   .stage > .arrange,
   .stage > .group button {
     padding-inline: 9px;
@@ -843,6 +889,10 @@ button[aria-pressed="true"] :is(.id, .assumed) {
   }
   /* The details below already name the thing; the picture needs the space. */
   .has-details .measure .bar {
+    display: none;
+  }
+  /* The overview is about what belongs together; the distances follow inside the room. */
+  .has-details .is-overview .measure-host {
     display: none;
   }
 }
