@@ -20,6 +20,7 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Trockenbauwand als Raumteiler oder Vorsatzwand, die von selbst bis zur Decke reicht.
 - Eigene Objekte aus Bauteilen, dazu Wandbrett, Hängeschrank und Küchenzeile.
 - Suche in der Kopfzeile: findet Geräte, Verteiler und Räume aus jeder Ansicht und stellt dich im Raum davor.
+- Das 3D-Bild folgt jeder Auswahl in Geschoss und Raum, auch aus Details, „Elektrik“ und „Prüfung“.
 - Liste der Elemente im gewählten Raum mit Höhe und Hinweis auf Geschätztes und Fehlendes.
 - Die Hälften einer Doppeldose sind einzeln zu sehen und sicher anzuklicken.
 - Musterhaus als Vorlage.

@@ -45,6 +45,12 @@ export function findRoomItem(house: House, id: string): RoomItem | undefined {
   return found && toRoomItem(found);
 }
 
+/** The item itself, or the panel it is mounted in, because that is where it is found in the room. */
+export function findItemOrItsPanel(house: House, id: string): RoomItem | undefined {
+  const location = house.devices.find((device) => device.id === id)?.location;
+  return findRoomItem(house, location && "panel" in location ? location.panel : id);
+}
+
 /** @returns undefined if the wall does not exist */
 export function spotOf(floor: Floor, room: Room, item: RoomItem): ItemSpot | undefined {
   const { location, type } = item;

@@ -2,7 +2,7 @@
 import { movePiece, withPiece } from "../house/design.ts";
 import { fromFirstCorner } from "../house/geometry.ts";
 import { findRoom, type House } from "../house/house.ts";
-import { findRoomItem, type ItemSpot, listItemsInRoom, spotOf } from "../house/roomItems.ts";
+import { findItemOrItsPanel, type ItemSpot, listItemsInRoom, spotOf } from "../house/roomItems.ts";
 import type { Floor, Room } from "../house/schema.ts";
 import { UI } from "../texts/de.ts";
 import { putDesign } from "./design/api.ts";
@@ -25,8 +25,11 @@ const LAYERS: Layer[] = ["furniture", "devices", "cables"];
 export interface RoomsView {
   node: HTMLElement;
   enterRoom(roomId: string): void;
-  /** Leads to a device or panel and turns towards it. Does nothing if it has no place in a room. */
-  faceItem(id: string): void;
+  /**
+   * Leads to a device, panel or cable. Something inside a panel is shown at that panel. Does nothing
+   * for things without a place.
+   */
+  goTo(id: string): void;
   /** @param id selected device, panel or cable; its dimensions are shown as well */
   showSelected(id: string | undefined, highlights: ReadonlyMap<string, Highlight>): void;
 }
@@ -44,7 +47,11 @@ export function createRoomsView(
   const stage = element("div", "stage");
   const scene = createScene(stage, house, {
     onSelect,
-    onEnterRoom: (roomId) => showRoom(roomId, "inside"),
+    onEnterRoom: (roomId) => {
+      // Whoever walks through a door may still be following the selected cable.
+      if (view !== "inside") dropSelectionOutside(roomId);
+      showRoom(roomId, "inside");
+    },
     onMeasure: (picked) => {
       measuredTarget = picked;
       showMeasurement();
@@ -99,7 +106,10 @@ export function createRoomsView(
 
   const floorButtons = choiceButtons(
     house.floors.map((value) => ({ value, label: value.name })),
-    (chosen) => show(chosen, undefined, fromOutside(view)),
+    (chosen) => {
+      if (chosen !== floor) onSelect(undefined);
+      show(chosen, undefined, fromOutside(view));
+    },
   );
   const viewButtons = choiceButtons<View>(
     [
@@ -108,7 +118,9 @@ export function createRoomsView(
       { value: "top", label: UI.topView },
     ],
     (chosen) => {
-      if (floor) show(floor, room, chosen);
+      const place = selectedId && findItemOrItsPanel(house, selectedId);
+      if (chosen === "inside" && place) goTo(place.id);
+      else if (floor) show(floor, room, chosen);
     },
   );
   const roomList = element("div", "group");
@@ -167,10 +179,11 @@ export function createRoomsView(
         show(shownFloor, undefined, fromOutside(view)),
       ),
       ...shownFloor.rooms.map((candidate) =>
-        roomButton(candidate.name, candidate === room, () =>
+        roomButton(candidate.name, candidate === room, () => {
+          dropSelectionOutside(candidate.id);
           // While arranging, the chosen view stays, for example the one from above.
-          show(shownFloor, candidate, isArranging ? view : "inside"),
-        ),
+          show(shownFloor, candidate, isArranging ? view : "inside");
+        }),
       ),
     );
   }
@@ -182,20 +195,34 @@ export function createRoomsView(
       element("h3", "", UI.roomItems(items.length)),
       renderRoomItems(items, selectedId, ({ id }) => {
         onSelect(id);
-        // From outside, the highlighted marker is enough and the chosen angle stays.
-        if (view === "inside") faceItem(id);
+        goTo(id);
       }),
     );
   }
 
-  function faceItem(id: string): void {
-    const item = findRoomItem(house, id);
+  /** A selection in another room would show details that do not belong to the picture. */
+  function dropSelectionOutside(roomId: string): void {
+    if (selectedId === undefined) return;
+    if (findItemOrItsPanel(house, selectedId)?.location.room !== roomId) onSelect(undefined);
+  }
+
+  function goTo(id: string): void {
+    const item = findItemOrItsPanel(house, id);
     const found = item && findRoom(house, item.location.room);
-    if (!found) return;
+    if (!found) {
+      showFloorOfCable(id);
+      return;
+    }
     if (isArranging) setArranging(false);
     show(found.floor, found.room, "inside", spotOf(found.floor, found.room, item));
     // On a phone the list is below the picture.
     stage.scrollIntoView({ block: "nearest" });
+  }
+
+  function showFloorOfCable(id: string): void {
+    const route = house.cables.find((cable) => cable.id === id)?.route;
+    const cableFloor = house.floors.find((candidate) => candidate.id === route?.floor);
+    if (cableFloor && cableFloor !== floor) show(cableFloor, undefined, fromOutside(view));
   }
 
   function showHint(): void {
@@ -278,7 +305,7 @@ export function createRoomsView(
   return {
     node,
     enterRoom: (roomId) => showRoom(roomId, "inside"),
-    faceItem,
+    goTo,
     showSelected: (id, highlights) => {
       selectedId = id;
       if (id !== undefined) measuredTarget = undefined;

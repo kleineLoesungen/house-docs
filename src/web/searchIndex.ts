@@ -58,7 +58,10 @@ function createEntry(
 
 function rankOf({ kind, id, name }: SearchEntry, query: string): number {
   const lowerId = id.toLowerCase();
-  if (lowerId === query || name.toLowerCase() === query) return 0;
-  if (kind === "room" && name.toLowerCase().startsWith(query)) return 1;
-  return lowerId.startsWith(query) ? 2 : 3;
+  const lowerName = name.toLowerCase();
+  // Breakers are often named after the room they feed; whoever types that name means the room.
+  if (kind === "room" && lowerName === query) return 0;
+  if (lowerId === query || lowerName === query) return 1;
+  if (kind === "room" && lowerName.startsWith(query)) return 2;
+  return lowerId.startsWith(query) ? 3 : 4;
 }
