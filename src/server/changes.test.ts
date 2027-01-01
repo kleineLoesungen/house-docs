@@ -92,6 +92,30 @@ function isDesignError({ severity, subject }: { severity: string; subject: strin
   return severity === "error" && subject === "kitchen";
 }
 
+test("both sides of a drywall are saved, without empty lists", async () => {
+  const { revisions } = await loadedHouse();
+  const drywall = {
+    type: "drywall",
+    position: [200, 100],
+    size: [150, 10, 250],
+    front: { finish: { type: "paint", color: "#aabbcc" } },
+    back: { sockets: [{ offset: 40, height: 30 }] },
+  };
+  const design = { room: "kitchen", furniture: [drywall] };
+  assert.equal((await putDesign("kitchen", design, revisions.kitchen)).status, 200);
+
+  const text = await readFile(join(houseDir, "design/kitchen.yaml"), "utf8");
+  assert.match(text, /front: \{ finish: \{ type: paint, color: "#aabbcc" \} \}/);
+  assert.match(text, /back: \{ sockets: \[ \{ offset: 40, height: 30 \} \] \}/);
+});
+
+test("only a drywall can have sockets and a finish on its sides", async () => {
+  const { revisions } = await loadedHouse();
+  const design = { room: "kitchen", furniture: [{ ...sofa, front: { sockets: [] } }] };
+  const { status } = await putDesign("kitchen", design, revisions.kitchen);
+  assert(status >= 400 && status < 500, `answered ${status}`);
+});
+
 test("the comment at the top of the file survives", async () => {
   const file = join(houseDir, "design/kitchen.yaml");
   await writeFile(file, `# Unsere Küche\n${await readFile(file, "utf8")}`);

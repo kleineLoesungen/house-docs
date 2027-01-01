@@ -23,6 +23,7 @@ export interface DesignPanelOptions {
   /** The user picked something in the panel. */
   onSelect: (selection: Selection | undefined) => void;
   onShowVariant: (name: string) => void;
+  roomHeight(room: Room): number;
   /** Visible spot on the floor of the room, in plan coordinates, where a new piece fits. */
   spotInView: (room: Room) => PlanPoint | undefined;
 }
@@ -128,10 +129,12 @@ export class DesignPanel {
         ),
       onRestructure: (finish) =>
         store.change(withFinish(store.get(design.room), surface, finish), uniqueKey()),
-      onUploaded: (file) => {
-        this.#textures = [...this.#textures, file];
-      },
+      onUploaded: (file) => this.#rememberTexture(file),
     });
+  }
+
+  #rememberTexture(file: string): void {
+    this.#textures = [...this.#textures, file];
   }
 
   #renderFurniture(room: Room, design: RoomDesign): HTMLElement {
@@ -147,7 +150,7 @@ export class DesignPanel {
     const newPieces = [
       ...FURNITURE_OPTIONS.map(({ value, label }) => ({
         label,
-        piece: createPiece(value, [0, 0]),
+        piece: createPiece(value, [0, 0], this.#options.roomHeight(room)),
       })),
       ...collectOwnObjects(this.#options.store.all()).map((piece) => ({
         label: TEXTS.ownObject(pieceLabel(piece)),
@@ -175,6 +178,8 @@ export class DesignPanel {
     const { store } = this.#options;
     return renderPieceEditor({
       piece,
+      textures: this.#textures,
+      onUploaded: (file) => this.#rememberTexture(file),
       onChange: (changed, fieldName, isFormOutdated) => {
         const save = (): void =>
           store.change(

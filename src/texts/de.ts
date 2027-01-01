@@ -172,6 +172,7 @@ export const UI = {
     wall_board: "Wandbrett",
     wall_cabinet: "Hängeschrank",
     kitchen_unit: "Küchenzeile",
+    drywall: "Trockenbauwand",
     custom: "Eigenes Objekt",
   },
   variants: {
@@ -258,6 +259,12 @@ export const UI = {
     fromBack: "Von hinten",
     fromBelow: "Von unten",
     addPart: "Teil hinzufügen",
+    sides: { front: "Vorderseite", back: "Rückseite" },
+    likeDrywall: "Wandfarbe",
+    addSocket: "Steckdose planen",
+    removeSocket: (number: number) => `Geplante Steckdose ${number} entfernen`,
+    socketHint:
+      "In cm bis zur Mitte der Dose. Nur zum Planen: erscheint nicht unter „Elektrik“ und hat keine Sicherung.",
     duplicate: "Kopieren",
     remove: "Entfernen",
   },

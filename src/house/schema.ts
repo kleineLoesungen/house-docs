@@ -194,6 +194,7 @@ export const FURNITURE_TYPES = [
   "wall_board",
   "wall_cabinet",
   "kitchen_unit",
+  "drywall",
   /** Built by the user from `parts`. */
   "custom",
 ] as const;
@@ -205,6 +206,16 @@ const objectPartSchema = z.strictObject({
   /** Width, depth, height. */
   size: z.tuple([length, length, length]),
   color,
+});
+
+/** Seen from the side itself, sockets are measured from its left edge and from the floor to their middle. */
+const drywallSideSchema = z.strictObject({
+  finish: finishSchema.optional(),
+  /** Only planned: they belong to no circuit and are not part of the electrical files. */
+  sockets: z
+    .array(z.strictObject({ offset: distance, height: distance }))
+    .max(20)
+    .default([]),
 });
 
 const furnitureFields = z.strictObject({
@@ -222,11 +233,18 @@ const furnitureFields = z.strictObject({
   /** Protects fixed parts such as stairs from being moved by accident in the page. */
   locked: z.boolean().default(false),
   parts: z.array(objectPartSchema).min(1).max(60).optional(),
+  front: drywallSideSchema.optional(),
+  back: drywallSideSchema.optional(),
 });
-const furnitureSchema = furnitureFields.refine(
-  ({ type, parts }) => (type === "custom") === (parts !== undefined),
-  { path: ["parts"], message: "gehört genau zu Möbeln mit type: custom" },
-);
+const furnitureSchema = furnitureFields
+  .refine(({ type, parts }) => (type === "custom") === (parts !== undefined), {
+    path: ["parts"],
+    message: "gehört genau zu Möbeln mit type: custom",
+  })
+  .refine(({ type, front, back }) => type === "drywall" || (!front && !back), {
+    path: ["front"],
+    message: "front und back gibt es nur bei type: drywall",
+  });
 
 const lookFields = {
   floor: finishSchema.optional(),
@@ -269,6 +287,7 @@ export type Finish = z.infer<typeof finishSchema>;
 export type FurnitureType = (typeof FURNITURE_TYPES)[number];
 export type ObjectPart = z.infer<typeof objectPartSchema>;
 export type Furniture = z.infer<typeof furnitureSchema>;
+export type DrywallSide = z.infer<typeof drywallSideSchema>;
 export type DesignFile = z.infer<typeof designFileSchema>;
 export type Variant = DesignFile["variants"][number];
 /** What a room looks like in one variant. */

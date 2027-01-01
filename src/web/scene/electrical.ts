@@ -36,7 +36,7 @@ const DASH_CM = 12;
 const GAP_CM = 9;
 const CABLE_COLOR = "#2f7fd0";
 /** Two halves of a double socket are 7.1 cm apart, so that each stays visible on its own. */
-const SOCKET_SIZE_CM = 6.6;
+export const SOCKET_SIZE_CM = 6.6;
 
 const MARKER_COLORS: Partial<Record<DeviceType, string>> = {
   socket: "#2f7fd0",

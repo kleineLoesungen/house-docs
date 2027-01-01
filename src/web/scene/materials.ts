@@ -9,7 +9,7 @@ import {
   RepeatWrapping,
   type Side,
   SRGBColorSpace,
-  type Texture,
+  Texture,
   TextureLoader,
 } from "three";
 import type { Finish } from "../../house/schema.ts";
@@ -19,6 +19,8 @@ type Stripes = Extract<Finish, { type: "stripes" }>;
 const PIXELS_PER_CM = 4;
 const MAX_TEXTURE_PIXELS = 4096;
 const ACROSS_STRIPE_PIXELS = 4;
+/** Images never change under the same name, so they can be kept. */
+const loadedImages = new Map<string, HTMLImageElement>();
 
 /** @param onLoad called when an image has arrived and the scene must be drawn again */
 export function finishMaterial(
@@ -30,9 +32,23 @@ export function finishMaterial(
   if (finish.type === "stripes") {
     return new MeshLambertMaterial({ map: stripesTexture(finish), side });
   }
-  const url = `/files/${finish.file.split("/").map(encodeURIComponent).join("/")}`;
-  const texture = new TextureLoader().load(url, onLoad);
+  const texture = imageTexture(finish.file, onLoad);
   return new MeshLambertMaterial({ map: tiled(texture, finish.width, finish.height), side });
+}
+
+/** Furniture is built again with every step while it is dragged; known images must not flicker. */
+function imageTexture(file: string, onLoad: () => void): Texture {
+  const loaded = loadedImages.get(file);
+  if (loaded) {
+    const texture = new Texture(loaded);
+    texture.needsUpdate = true;
+    return texture;
+  }
+  const url = `/files/${file.split("/").map(encodeURIComponent).join("/")}`;
+  return new TextureLoader().load(url, ({ image }) => {
+    loadedImages.set(file, image);
+    onLoad();
+  });
 }
 
 /** Frees graphics memory; three.js does not do that on its own. */

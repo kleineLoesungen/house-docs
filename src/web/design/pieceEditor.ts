@@ -4,6 +4,7 @@ import type { Furniture, FurnitureType, ObjectPart } from "../../house/schema.ts
 import { UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
 import { ownPartsOf } from "../scene/furniture.ts";
+import { renderDrywallEditor } from "./drywallEditor.ts";
 import { colorInput, field, numberInput, selectInput, textInput } from "./fields.ts";
 import { renderPartsEditor } from "./partsEditor.ts";
 
@@ -16,6 +17,9 @@ export interface PieceEditorOptions {
   piece: Furniture;
   /** @param isFormOutdated the form shows values that this change made wrong */
   onChange: (piece: Furniture, field: string, isFormOutdated: boolean) => void;
+  textures: string[];
+  /** A new image for a drywall is on the server. */
+  onUploaded: (file: string) => void;
   onDuplicate: () => void;
   onRemove: () => void;
 }
@@ -43,7 +47,8 @@ export function renderPieceEditor(options: PieceEditorOptions): HTMLElement {
       type === "custom"
         ? withParts(current, ownPartsOf(current))
         : { ...current, type, parts: undefined };
-    replace(changed, "type", true);
+    // Only a drywall has sides with a finish of their own.
+    replace({ ...changed, front: undefined, back: undefined }, "type", true);
   };
   const turn = (degrees: number): void =>
     change({ rotation: (current.rotation + degrees + 360) % 360 }, "rotation", true);
@@ -108,7 +113,14 @@ export function renderPieceEditor(options: PieceEditorOptions): HTMLElement {
           change({ color }, "color"),
         ),
       ),
-      button(TEXTS.adapt, () => changeType("custom")),
+      piece.type === "drywall"
+        ? renderDrywallEditor({
+            current: () => current,
+            textures: options.textures,
+            onChange: replace,
+            onUploaded: options.onUploaded,
+          })
+        : button(TEXTS.adapt, () => changeType("custom")),
     );
 
   return element(

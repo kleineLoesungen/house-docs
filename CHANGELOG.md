@@ -17,6 +17,7 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Einrichten in der App: Möbel ziehen, drehen und bemaßen, Wände und Böden mit Farbe, Streifen oder eigenen Bildern gestalten, mit Rückgängig und Speichern in die Dateien.
 - Varianten je Raum: Ideen festhalten, vergleichen, aktiv setzen und verwerfen.
 - Maße beim Anklicken: Abstände von Steckdosen, Leuchten, Verteilern und Möbeln, dazu Größe und Öffnungen jeder Wand.
+- Trockenbauwand als Raumteiler oder Vorsatzwand, die von selbst bis zur Decke reicht, mit Tapete oder Farbe je Seite und geplanten Steckdosen.
 - Eigene Objekte aus Bauteilen, dazu Wandbrett, Hängeschrank und Küchenzeile.
 - Suche in der Kopfzeile: findet Geräte, Verteiler und Räume aus jeder Ansicht und stellt dich im Raum davor.
 - Das 3D-Bild folgt jeder Auswahl in Geschoss und Raum, auch aus Details, „Elektrik“ und „Prüfung“.

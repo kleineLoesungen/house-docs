@@ -26,6 +26,7 @@ const NEW_PIECES: Record<FurnitureType, NewPiece> = {
   wall_board: { size: [100, 22, 4], color: "#f4f1ea", lift: 150 },
   wall_cabinet: { size: [80, 36, 60], color: "#f1eee6", lift: 150 },
   kitchen_unit: { size: [180, 60, 92], color: "#f1eee6" },
+  drywall: { size: [150, 10, 250], color: "#f2f1ee" },
   custom: { size: [40, 30, 40], parts: [createPart()] },
 };
 
@@ -36,8 +37,17 @@ export function emptyDesign(room: string): RoomDesign {
   return { room, walls: {}, furniture: [] };
 }
 
-export function createPiece(type: FurnitureType, position: PlanPoint): Furniture {
-  return { type, position, rotation: 0, lift: 0, locked: false, ...NEW_PIECES[type] };
+/** @param roomHeight a new drywall reaches up to the ceiling */
+export function createPiece(
+  type: FurnitureType,
+  position: PlanPoint,
+  roomHeight?: number,
+): Furniture {
+  const newPiece = NEW_PIECES[type];
+  const [width, depth, usualHeight] = newPiece.size;
+  const height = type === "drywall" ? (roomHeight ?? usualHeight) : usualHeight;
+  const size: Furniture["size"] = [width, depth, height];
+  return { type, position, rotation: 0, lift: 0, locked: false, ...newPiece, size };
 }
 
 /** Sets or, with undefined, removes the finish of the floor, of one wall or of all other walls. */

@@ -42,3 +42,8 @@ test("removing the finish of a wall makes it follow the other walls again", () =
   assert.deepEqual(painted.walls, { B: white });
   assert.deepEqual(withFinish(painted, "B", undefined).walls, {});
 });
+
+test("a new drywall reaches up to the ceiling, other furniture keeps its usual height", () => {
+  assert.deepEqual(createPiece("drywall", [0, 0], 259).size, [150, 10, 259]);
+  assert.deepEqual(createPiece("cabinet", [0, 0], 259).size, [100, 60, 200]);
+});
