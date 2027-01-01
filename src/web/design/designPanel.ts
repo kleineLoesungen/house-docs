@@ -5,7 +5,8 @@ import { collectOwnObjects } from "../../house/ownObjects.ts";
 import type { Furniture, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
 import { findStandpoint } from "../../house/walking.ts";
 import { UI } from "../../texts/de.ts";
-import { button, element } from "../dom.ts";
+import { button, element, keepInPlace } from "../dom.ts";
+import { renderBar } from "../windowBar.ts";
 import { isFolderNotWritable, RequestError } from "./api.ts";
 import type { DesignStore } from "./designStore.ts";
 import { field, selectInput } from "./fields.ts";
@@ -47,9 +48,14 @@ export class DesignPanel {
     this.#textures = options.textures;
     this.#status.role = "status";
     this.node.append(
-      element("h2", "", TEXTS.heading),
-      element("div", "group", this.#undoButton, this.#revertButton, this.#saveButton),
-      this.#status,
+      renderBar(TEXTS.heading),
+      // Always in reach, however long the list of furniture is.
+      element(
+        "div",
+        "actions",
+        element("div", "group", this.#undoButton, this.#revertButton, this.#saveButton),
+        this.#status,
+      ),
       this.#content,
     );
     options.store.onChange((design) => {
@@ -62,10 +68,20 @@ export class DesignPanel {
   }
 
   show(room: Room | undefined, selection: Selection | undefined): void {
-    this.#room = room;
-    this.#selection = selection;
-    this.#enableRevert();
-    this.#render();
+    const isNewPiece = selection?.kind === "piece" && !isSamePiece(selection, this.#selection);
+    // The form of a piece opens below its button, so the button must not move away.
+    const piece = selection?.kind === "piece" ? selection : this.#selection;
+    const findButton = (): Element | null | undefined =>
+      piece?.kind === "piece"
+        ? this.#content.querySelector(`[data-piece="${piece.index}"]`)
+        : undefined;
+    keepInPlace(findButton, () => {
+      this.#room = room;
+      this.#selection = selection;
+      this.#enableRevert();
+      this.#render();
+    });
+    if (isNewPiece) findButton()?.scrollIntoView({ block: "nearest" });
   }
 
   #render(): void {
@@ -76,7 +92,6 @@ export class DesignPanel {
     }
     const design = this.#options.store.get(room.id);
     this.#content.replaceChildren(
-      element("h3", "", room.name),
       this.#renderVariants(room),
       this.#renderSurfaces(room, design),
       this.#renderFurniture(room, design),
@@ -140,12 +155,13 @@ export class DesignPanel {
   #renderFurniture(room: Room, design: RoomDesign): HTMLElement {
     const selection = this.#selection;
     const selectedIndex = selection?.kind === "piece" ? selection.index : undefined;
-    const pieces = design.furniture.map((piece, index) => {
+    const pieces = design.furniture.flatMap((piece, index) => {
       const node = button(pieceLabel(piece), () =>
         this.#options.onSelect(index === selectedIndex ? undefined : { kind: "piece", index }),
       );
+      node.dataset.piece = String(index);
       node.ariaPressed = String(index === selectedIndex);
-      return node;
+      return index === selectedIndex ? [node, this.#renderPiece(room, piece, index)] : [node];
     });
     const newPieces = [
       ...FURNITURE_OPTIONS.map(({ value, label }) => ({
@@ -162,14 +178,10 @@ export class DesignPanel {
       const chosen = value === "" ? undefined : newPieces[Number(value)];
       if (chosen) this.#addPiece(room, chosen.piece);
     });
-    const selected = selectedIndex === undefined ? undefined : design.furniture[selectedIndex];
     return element(
       "section",
       "stack",
       field(TEXTS.furniture, add),
-      selected && selectedIndex !== undefined
-        ? this.#renderPiece(room, selected, selectedIndex)
-        : undefined,
       element("div", "list", ...pieces),
     );
   }
@@ -268,6 +280,10 @@ export class DesignPanel {
     this.#saveButton.disabled = !hasUnsavedChanges;
     this.#status.textContent = hasUnsavedChanges ? TEXTS.unsaved : TEXTS.saved;
   }
+}
+
+function isSamePiece(a: Selection, b: Selection | undefined): boolean {
+  return a.kind === "piece" && b?.kind === "piece" && a.index === b.index;
 }
 
 function saveErrorText(cause: unknown): string {

@@ -22,7 +22,10 @@ export function renderIssues(
     const subjects = group.subjects.map((subject) => {
       const id = element("span", "id", subject);
       const title = titleOf(subject);
-      return title ? button([title, id], () => select(subject), "entry") : id;
+      if (!title) return id;
+      const node = button([title, id], () => select(subject), "entry");
+      node.dataset.id = subject;
+      return node;
     });
     return element(
       "li",
@@ -31,7 +34,7 @@ export function renderIssues(
       element("div", "stack", element("p", "", group.text), element("div", "group", ...subjects)),
     );
   });
-  return element("div", "page", element("ul", "", ...rows));
+  return element("div", "page", element("ul", "panel issues", ...rows));
 }
 
 /** Errors first, then small groups, because large ones are usually routine work. */

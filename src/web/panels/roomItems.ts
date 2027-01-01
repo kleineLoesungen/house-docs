@@ -3,15 +3,11 @@ import type { RoomItem } from "../../house/roomItems.ts";
 import { DEVICE_TYPE_NAMES, UI } from "../../texts/de.ts";
 import { button, element } from "../dom.ts";
 
-export function renderRoomItems(
-  items: RoomItem[],
-  selectedId: string | undefined,
-  select: (item: RoomItem) => void,
-): HTMLElement {
+export function renderRoomItems(items: RoomItem[], select: (item: RoomItem) => void): HTMLElement {
   const rows = items.map((item) => {
     const label = [itemName(item), element("span", "id", describe(item))];
     const node = button(label, () => select(item), "entry");
-    node.ariaPressed = String(item.id === selectedId);
+    node.dataset.id = item.id;
     return element("li", "", node);
   });
   return element("ul", "list", ...rows);

@@ -14,6 +14,7 @@ import type { Cable, Device, DeviceType, Panel } from "../../house/schema.ts";
 import { DEVICE_TYPE_NAMES, UI } from "../../texts/de.ts";
 import { button, type Child, element } from "../dom.ts";
 import { deviceTitle, roomNameOfDevice, titleOf } from "../names.ts";
+import { renderBar } from "../windowBar.ts";
 
 const TEXT = UI.details;
 const PROTECTION: ReadonlySet<DeviceType> = new Set(["rcd", ...OVERCURRENT_PROTECTION]);
@@ -51,7 +52,8 @@ function renderDevice(house: House, device: Device, actions: DetailsActions): HT
   return element(
     "aside",
     "details",
-    renderHeader(deviceTitle(house, device), device.id, actions),
+    renderBar(deviceTitle(house, device), actions.close),
+    element("p", "id", device.id),
     renderFacts([
       [TEXT.type, DEVICE_TYPE_NAMES[device.type]],
       [TEXT.rating, device.rating],
@@ -90,7 +92,8 @@ function renderPanel(house: House, panel: Panel, actions: DetailsActions): HTMLE
   return element(
     "aside",
     "details",
-    renderHeader(panel.name, panel.id, actions),
+    renderBar(panel.name, actions.close),
+    element("p", "id", panel.id),
     renderFacts([
       [TEXT.position, withCertainty(TEXT.onWall(wall, offset, height), panel.location.certainty)],
       [TEXT.note, panel.note],
@@ -117,7 +120,8 @@ function renderCable(house: House, cable: Cable, actions: DetailsActions): HTMLE
   return element(
     "aside",
     "details",
-    renderHeader(UI.cable, cable.id, actions),
+    renderBar(UI.cable, actions.close),
+    element("p", "id", cable.id),
     renderFacts([
       [TEXT.cableType, cable.type],
       [TEXT.route, UI.certainty[cable.route?.certainty ?? "none"]],
@@ -127,11 +131,6 @@ function renderCable(house: House, cable: Cable, actions: DetailsActions): HTMLE
     ...ends,
     renderPhotos(cable.photos),
   );
-}
-
-function renderHeader(name: string, id: string, actions: DetailsActions): HTMLElement {
-  const title = element("div", "entry", element("h2", "", name), element("span", "id", id));
-  return element("header", "", title, button(UI.close, actions.close));
 }
 
 function renderFacts(facts: [label: string, value: string | undefined][]): HTMLElement {
@@ -203,7 +202,13 @@ export function deviceButton(
   actions: Pick<DetailsActions, "select">,
 ): HTMLButtonElement {
   const secondLine: Child = element("span", "id", [device.id, extra].filter(Boolean).join(" · "));
-  return button([deviceTitle(house, device), secondLine], () => actions.select(device.id), "entry");
+  const node = button(
+    [deviceTitle(house, device), secondLine],
+    () => actions.select(device.id),
+    "entry",
+  );
+  node.dataset.id = device.id;
+  return node;
 }
 
 function renderCableList(

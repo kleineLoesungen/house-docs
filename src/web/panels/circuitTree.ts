@@ -37,7 +37,13 @@ export function createCircuitTree(house: House, select: (id: string) => void) {
           element("h3", "", TEXT.unpowered),
           element("div", "loads", ...unpowered.map((load) => renderRoom(load))),
         );
-  const node = element("div", "page", element("p", "muted", TEXT.hint), tree, withoutPower);
+  const node = element(
+    "div",
+    "page tree-window",
+    element("p", "muted", TEXT.hint),
+    tree,
+    withoutPower,
+  );
 
   function renderNode({ source, children, loads }: CircuitNode): HTMLElement {
     const isCircuit = OVERCURRENT_PROTECTION.has(source.type);
@@ -78,6 +84,7 @@ export function createCircuitTree(house: House, select: (id: string) => void) {
       isPowerAssumed(devices, device) ? element("span", "assumed", TEXT.assumed) : undefined,
     ];
     const result = button(label, () => select(device.id), "entry");
+    result.dataset.id = device.id;
     buttons.set(device.id, result);
     return result;
   }

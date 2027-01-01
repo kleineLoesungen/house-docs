@@ -193,7 +193,7 @@ export const UI = {
     name: "Name der gezeigten Variante",
     add: "Als neue Variante",
     activate: "Aktiv setzen",
-    revert: "Änderungen verwerfen",
+    revert: "Verwerfen",
     remove: "Variante verwerfen",
     addHint:
       "„Als neue Variante“ hält fest, was du gerade siehst. Noch nicht Gespeichertes wandert dorthin, das Original bleibt.",

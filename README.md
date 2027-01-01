@@ -39,6 +39,8 @@ Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eig
 
 Das 3D-Bild folgt der Auswahl, egal ob du etwas suchst oder in Details, „Elektrik“ oder „Prüfung“ anklickst. Wechselst du selbst in einen anderen Raum, wird die Auswahl aufgehoben.
 
+Die Adresse merkt sich Ansicht und Auswahl: Neuladen zeigt dieselbe Stelle, und die Zurück-Taste des Browsers führt zum vorigen Schritt. Die Esc-Taste schließt die Details.
+
 Ausgewähltes ist rot markiert, was an derselben Stromkette hängt, orange.
 
 ## Maße ablesen
@@ -111,6 +113,6 @@ Keine Portfreigabe im Router einrichten: Grundriss und Technik eines bewohnten H
 
 ## Lizenz
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). Die Schrift Grandstander steht unter der [SIL Open Font License](site/fonts/OFL.txt).
 
 **Auf einer NAS** mit Docker Compose und Caddy: fertiges Image und Schritte in [docs/nas.md](docs/nas.md).

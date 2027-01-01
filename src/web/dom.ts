@@ -41,3 +41,33 @@ export function choiceButtons<T>(choices: Choice<T>[], onChoose: (value: T) => v
   };
   return { node: element("div", "group", ...buttons.map(({ node }) => node)), setActive };
 }
+
+/**
+ * Runs a change and scrolls so that an element stays where it was on the screen. Browsers differ in
+ * how well they do this themselves.
+ * @param find looks the element up, because the change may have built it again
+ */
+export function keepInPlace(find: () => Element | null | undefined, change: () => void): void {
+  const before = find()?.getBoundingClientRect().top;
+  change();
+  const found = find();
+  if (!found || before === undefined) return;
+  const moved = found.getBoundingClientRect().top - before;
+  const scroller = moved === 0 ? undefined : findScroller(found);
+  if (scroller) scroller.scrollTop += moved;
+}
+
+function findScroller(node: Element): Element | undefined {
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    const canScroll = /auto|scroll/.test(getComputedStyle(parent).overflowY);
+    if (canScroll && parent.scrollHeight > parent.clientHeight) return parent;
+  }
+  return undefined;
+}
+
+/** Marks the buttons that belong to the selected thing, without building them again. */
+export function markSelected(host: Element, id: string | undefined): void {
+  for (const node of host.querySelectorAll<HTMLElement>("button[data-id]")) {
+    node.ariaPressed = String(node.dataset.id === id);
+  }
+}

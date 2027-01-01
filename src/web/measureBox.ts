@@ -1,8 +1,9 @@
 /** Box over the 3D view that lists the dimensions of what was clicked. */
 import type { Measurement } from "../house/measure.ts";
 import { UI } from "../texts/de.ts";
-import { button, element } from "./dom.ts";
+import { element } from "./dom.ts";
 import { dimensionText, lengthText } from "./measureTexts.ts";
+import { renderBar } from "./windowBar.ts";
 
 const TEXTS = UI.measure;
 
@@ -22,7 +23,7 @@ export function renderMeasureBox(
   return element(
     "section",
     "measure",
-    element("header", "", element("h2", "", title), button(UI.close, onClose)),
+    renderBar(title, onClose),
     element("dl", "facts", ...rows),
     isHeightUnknown ? element("p", "muted", TEXTS.heightUnknown) : undefined,
     isEstimate ? element("p", "muted", TEXTS.estimate) : undefined,

@@ -10,38 +10,46 @@
 <meta property="og:description" content="Stromleitungen, Räume in 3D, Möbel und Wandfarben eines Hauses aus einfachen Textdateien.">
 <meta property="og:image" content="https://kleineloesungen.github.io/house-docs/img/rooms.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9edec,#14191b);--card:light-dark(#fbfcfb,#1d2426);--ink:light-dark(#1b2528,#e8eeec);--muted:light-dark(#55656a,#a0aeb0);--line:light-dark(#cdd5d3,#38444a);--accent:light-dark(#1f5f7a,#7cc0db)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
-main,footer{max-width:1040px;margin:auto;padding:0 20px}header{padding:56px 0 28px;max-width:44ch}
-h1{font-size:2.4rem;line-height:1.1;margin:0 0 12px}h2{margin:56px 0 16px;font-size:1.5rem}h3{margin:0 0 6px;font-size:1.05rem}p{margin:0}
-img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}.grid>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start;margin-bottom:36px}ol{margin:0;padding-left:1.3em}
-pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font-size:.9rem}a{color:var(--accent)}
-footer{margin-top:56px;padding-block:24px;color:var(--muted);border-top:1px solid var(--line)}
+@font-face{font-family:Grandstander;src:url(fonts/grandstander-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--paper:light-dark(#e8d6ba,#201e2b);--surface:light-dark(#fbf3e7,#2b2937);--line:light-dark(#4b4657,#8f8799);--ink:light-dark(#2d2a3b,#f2e7d8);--muted:light-dark(#5d535c,#b9adb6);--brick:light-dark(#d9917a,#c98570);--ochre:light-dark(#e5bd84,#d6ab70);--lilac:light-dark(#cdb5c8,#b79db2);--on-color:#2d2a3b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+main,footer{max-width:1080px;margin:auto;padding:0 20px}header{padding:56px 0 32px;max-width:46ch;font-size:1.15rem}
+h1,h2,h3{font-family:Grandstander,system-ui,sans-serif;line-height:1.2}h1{font-size:3rem;font-weight:750;margin:0 0 12px}h2{margin:64px 0 18px;font-size:1.7rem;font-weight:700}h3{margin:0;font-size:1.1rem;font-weight:650}p{margin:0}
+img{display:block;width:100%;height:auto}a{color:inherit;text-underline-offset:3px}
+.window{background:var(--surface);border:1.5px solid var(--line);border-radius:3px;overflow:hidden}
+.window>h3{padding:8px 14px 6px;color:var(--on-color);background:var(--ochre);border-bottom:1.5px solid var(--line)}
+.electric>h3{background:var(--brick)}.furnish>h3{background:var(--lilac)}
+.window>p{padding:12px 14px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.grid>:last-child{grid-column:1/-1}
+.flow{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);margin-bottom:24px}
+.flow>h3{grid-column:1/-1}.flow ol{margin:0;padding:16px 16px 16px 2.2em}.flow li+li{margin-top:8px}.flow a{border-left:1.5px solid var(--line)}
+@media(max-width:760px){h1{font-size:2.4rem}.flow{grid-template-columns:minmax(0,1fr)}.flow a{border-left:0;border-top:1.5px solid var(--line)}}
+pre{background:var(--surface);border:1.5px solid var(--line);border-radius:3px;padding:16px;overflow-x:auto;font-size:.9rem}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+footer{margin-top:64px;padding-block:24px;color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
 <header><h1>house-docs</h1><p>Welche Sicherung gehört zu dieser Steckdose, und wo läuft die Leitung? Dein Haus als Textdateien, sichtbar in 3D.</p></header>
-<img src="img/rooms.png" width="1400" height="860" alt="Erdgeschoss des Musterhauses in 3D mit Möbeln, Steckdosen und Leitungen">
+<img class="window" src="img/rooms.png" width="1400" height="860" alt="Erdgeschoss des Musterhauses in 3D mit Möbeln, Steckdosen und Leitungen">
 <h2>Was es kann</h2>
 <div class="grid">
-<div><h3>Lückenlose Stromkette</h3><p>Von jeder Steckdose, Leuchte und jedem Rollladen über Aktor und Sicherung bis zum Hausanschluss.</p></div>
-<div><h3>Räume in 3D</h3><p>Aus den Maßen im Grundriss, mit der Lage von Schaltern, Steckdosen und Sensoren. Von oben ansehen oder hineingehen und durch die Türen laufen.</p></div>
-<div><h3>Leitungen in der Wand</h3><p>Bekannte Verläufe durchgezogen, vermutete gestrichelt, mit Fotos der offenen Wand.</p></div>
-<div><h3>Einrichten und streichen</h3><p>Möbel mit der Maus schieben, eigene Objekte bauen, eine Trockenbauwand mit Steckdosen planen, Wände und Böden streichen, mit Streifen versehen oder mit eigenen Bildern tapezieren.</p></div>
-<div><h3>Schnell gefunden</h3><p>Steckdose, Raum oder Nummer eintippen und im Raum davorstehen. Je Raum eine Liste, was wo eingebaut ist.</p></div>
-<div><h3>Findet Widersprüche</h3><p>Meldet doppelte IDs, fehlende Sicherungen und noch nicht dokumentierte Leitungen.</p></div>
-<div><h3>Bleibt bei dir</h3><p>Läuft auf deinem Rechner oder Heimserver und arbeitet nur mit deinen eigenen Dateien.</p></div>
+<section class="window electric"><h3>Lückenlose Stromkette</h3><p>Von jeder Steckdose, Leuchte und jedem Rollladen über Aktor und Sicherung bis zum Hausanschluss.</p></section>
+<section class="window"><h3>Räume in 3D</h3><p>Aus den Maßen im Grundriss, mit der Lage von Schaltern, Steckdosen und Sensoren. Von oben ansehen oder hineingehen und durch die Türen laufen.</p></section>
+<section class="window electric"><h3>Leitungen in der Wand</h3><p>Bekannte Verläufe durchgezogen, vermutete gestrichelt, mit Fotos der offenen Wand.</p></section>
+<section class="window furnish"><h3>Einrichten und streichen</h3><p>Möbel mit der Maus schieben, eigene Objekte bauen, eine Trockenbauwand mit Steckdosen planen, Wände und Böden streichen, mit Streifen versehen oder mit eigenen Bildern tapezieren.</p></section>
+<section class="window"><h3>Schnell gefunden</h3><p>Steckdose, Raum oder Nummer eintippen und im Raum davorstehen. Je Raum eine Liste, was wo eingebaut ist.</p></section>
+<section class="window electric"><h3>Findet Widersprüche</h3><p>Meldet doppelte IDs, fehlende Sicherungen und noch nicht dokumentierte Leitungen.</p></section>
+<section class="window"><h3>Bleibt bei dir</h3><p>Läuft auf deinem Rechner oder Heimserver und arbeitet nur mit deinen eigenen Dateien.</p></section>
 </div>
 <h2>So benutzt du es</h2>
-<div class="flow"><div><h3>Sicherung zu einer Leuchte finden</h3><ol><li>Leuchte in 3D anklicken oder suchen.</li><li>Rechts den Weg bis zum Hausanschluss ablesen.</li><li>Sicherung anklicken und sehen, was sie direkt versorgt.</li></ol></div><img src="img/chain.png" width="1400" height="860" alt="Ausgewählte Leuchte mit ihrem Weg bis zum Hausanschluss"></div>
-<div class="flow"><div><h3>Abstand einer Steckdose ablesen</h3><ol><li>Steckdose oben suchen, in der Liste des Raums wählen oder in 3D anklicken.</li><li>Abstand zu Ecken, Boden, Decke und Fenster ablesen.</li><li>Wand oder Möbel anklicken, um auch deren Maße zu sehen.</li></ol></div><img src="img/measure.png" width="1400" height="860" alt="Steckdose mit Maßlinien zu Ecken, Boden, Decke und Fenster"></div>
-<div class="flow"><div><h3>Sehen, was eine Sicherung abschaltet</h3><ol><li>„Elektrik“ öffnen.</li><li>Sicherung oder FI im Baum anklicken.</li><li>Hervorgehobene Räume sind dann ohne Strom. Raum anklicken für die einzelnen Geräte.</li></ol></div><img src="img/circuits.png" width="1400" height="860" alt="Stromkreise als Baum, eine Sicherung und ihre Räume sind hervorgehoben"></div>
-<div class="flow"><div><h3>Verteiler nachschlagen</h3><ol><li>„Elektrik“ und dort „Verteiler“ öffnen.</li><li>Verteiler Reihe für Reihe ansehen.</li><li>Darunter je Stromkreis alle Verbraucher mit Raum finden.</li></ol></div><img src="img/panel.png" width="1400" height="860" alt="Verteiler mit Sicherungen, Aktoren und Stromkreisen"></div>
-<div class="flow"><div><h3>Wandfarbe ausprobieren</h3><ol><li>„Einrichten“ öffnen und die Wand anklicken.</li><li>Farbe, Streifen oder Bild wählen und sofort sehen.</li><li>Speichern oder rückgängig machen.</li></ol></div><img src="img/design.png" width="1400" height="860" alt="Schlafzimmer beim Einrichten, die gewählte Wand hat Streifen"></div>
-<div class="flow"><div><h3>Eigenes Möbel bauen</h3><ol><li>„Einrichten“ öffnen und „Eigenes Objekt“ hinzufügen, oder ein Möbel in Bauteile zerlegen.</li><li>Quader und Zylinder mit Maß, Lage und Farbe zusammensetzen.</li><li>Speichern und in jedem Raum wieder verwenden.</li></ol></div><img src="img/object.png" width="1400" height="860" alt="Selbst gebautes Gewürzregal an der Küchenwand mit Maßlinien"></div>
+<section class="window flow electric"><h3>Sicherung zu einer Leuchte finden</h3><ol><li>Leuchte in 3D anklicken oder suchen.</li><li>Rechts den Weg bis zum Hausanschluss ablesen.</li><li>Sicherung anklicken und sehen, was sie direkt versorgt.</li></ol><a href="img/chain.png"><img src="img/chain.png" width="1400" height="860" alt="Ausgewählte Leuchte mit ihrem Weg bis zum Hausanschluss" loading="lazy"></a></section>
+<section class="window flow"><h3>Abstand einer Steckdose ablesen</h3><ol><li>Steckdose oben suchen, in der Liste des Raums wählen oder in 3D anklicken.</li><li>Abstand zu Ecken, Boden, Decke und Fenster ablesen.</li><li>Wand oder Möbel anklicken, um auch deren Maße zu sehen.</li></ol><a href="img/measure.png"><img src="img/measure.png" width="1400" height="860" alt="Steckdose mit Maßlinien zu Ecken, Boden, Decke und Fenster" loading="lazy"></a></section>
+<section class="window flow electric"><h3>Sehen, was eine Sicherung abschaltet</h3><ol><li>„Elektrik“ öffnen.</li><li>Sicherung oder FI im Baum anklicken.</li><li>Hervorgehobene Räume sind dann ohne Strom. Raum anklicken für die einzelnen Geräte.</li></ol><a href="img/circuits.png"><img src="img/circuits.png" width="1400" height="860" alt="Stromkreise als Baum, eine Sicherung und ihre Räume sind hervorgehoben" loading="lazy"></a></section>
+<section class="window flow electric"><h3>Verteiler nachschlagen</h3><ol><li>„Elektrik“ und dort „Verteiler“ öffnen.</li><li>Verteiler Reihe für Reihe ansehen.</li><li>Darunter je Stromkreis alle Verbraucher mit Raum finden.</li></ol><a href="img/panel.png"><img src="img/panel.png" width="1400" height="860" alt="Verteiler mit Sicherungen, Aktoren und Stromkreisen" loading="lazy"></a></section>
+<section class="window flow furnish"><h3>Wandfarbe ausprobieren</h3><ol><li>„Einrichten“ öffnen und die Wand anklicken.</li><li>Farbe, Streifen oder Bild wählen und sofort sehen.</li><li>Speichern oder rückgängig machen.</li></ol><a href="img/design.png"><img src="img/design.png" width="1400" height="860" alt="Schlafzimmer beim Einrichten, die gewählte Wand hat Streifen" loading="lazy"></a></section>
+<section class="window flow furnish"><h3>Eigenes Möbel bauen</h3><ol><li>„Einrichten“ öffnen und „Eigenes Objekt“ hinzufügen, oder ein Möbel in Bauteile zerlegen.</li><li>Quader und Zylinder mit Maß, Lage und Farbe zusammensetzen.</li><li>Speichern und in jedem Raum wieder verwenden.</li></ol><a href="img/object.png"><img src="img/object.png" width="1400" height="860" alt="Selbst gebautes Gewürzregal an der Küchenwand mit Maßlinien" loading="lazy"></a></section>
 <h2>Loslegen</h2>
 <pre>git clone https://github.com/kleineLoesungen/house-docs
 cd house-docs
