@@ -129,10 +129,12 @@ export class DesignPanel {
         ),
       onRestructure: (finish) =>
         store.change(withFinish(store.get(design.room), surface, finish), uniqueKey()),
-      onUploaded: (file) => {
-        this.#textures = [...this.#textures, file];
-      },
+      onUploaded: (file) => this.#rememberTexture(file),
     });
+  }
+
+  #rememberTexture(file: string): void {
+    this.#textures = [...this.#textures, file];
   }
 
   #renderFurniture(room: Room, design: RoomDesign): HTMLElement {
@@ -176,6 +178,8 @@ export class DesignPanel {
     const { store } = this.#options;
     return renderPieceEditor({
       piece,
+      textures: this.#textures,
+      onUploaded: (file) => this.#rememberTexture(file),
       onChange: (changed, fieldName, isFormOutdated) => {
         const save = (): void =>
           store.change(

@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkHouse, type IssueCode } from "./check.ts";
+import { createPiece } from "./design.ts";
+import { withSide } from "./drywall.ts";
 import type { House } from "./house.ts";
 import type { Device, LowWall } from "./schema.ts";
 import { roomWithPartition, testCable, testDevice, testFloor, testHouse } from "./testHouse.ts";
+import { emptyDesignFile } from "./variants.ts";
 
 const socketCable = testCable("breaker", "socket");
 
@@ -74,6 +77,15 @@ test("missing images are reported", () => {
   const house = withSocket({ photos: ["photos/wall.jpg"] });
   assert.deepEqual(codes(house), ["missing_asset"]);
   assert.deepEqual(codes(house, ["photos/wall.jpg"]), []);
+});
+
+test("a drywall reports missing wallpaper and sockets beyond its edge", () => {
+  const drywall = withSide(createPiece("drywall", [100, 100]), "back", {
+    finish: { type: "image", file: "textures/leaves.png", width: 60, height: 60 },
+    sockets: [{ offset: 400, height: 30 }],
+  });
+  const designs = [{ ...emptyDesignFile("left"), furniture: [drywall] }];
+  assert.deepEqual(codes(testHouse({ designs })), ["outside_wall", "missing_asset"]);
 });
 
 test("openings must fit into their wall", () => {

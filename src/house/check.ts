@@ -1,4 +1,5 @@
 /** Looks for contradictions and gaps in the documentation. Knows nothing about files or UI texts. */
+import { finishesOf, isOnDrywall, SIDE_NAMES, type SideName, sideOf } from "./drywall.ts";
 import {
   findWall,
   fromFirstCorner,
@@ -16,7 +17,16 @@ import {
   parseReference,
   traceToSupply,
 } from "./power.ts";
-import type { Cable, Device, DeviceType, Finish, Floor, Room, WallLocation } from "./schema.ts";
+import type {
+  Cable,
+  Device,
+  DeviceType,
+  Finish,
+  Floor,
+  Furniture,
+  Room,
+  WallLocation,
+} from "./schema.ts";
 
 export type IssueCode =
   | "invalid_file"
@@ -323,8 +333,16 @@ function checkDesigns(house: House): Issue[] {
       .flatMap((look) => look.furniture)
       .filter((piece) => !isInside(fromFirstCorner(room, piece.position), room.corners))
       .map((piece) => warning("outside_room", piece.name ?? piece.type, design.room));
-    return [...repeated, ...walls, ...furniture];
+    const sockets = looks
+      .flatMap((look) => look.furniture)
+      .filter((piece) => SIDE_NAMES.some((name) => hasSocketOutside(piece, name)))
+      .map((piece) => warning("outside_wall", piece.name ?? piece.type));
+    return [...repeated, ...walls, ...furniture, ...sockets];
   });
+}
+
+function hasSocketOutside(piece: Furniture, side: SideName): boolean {
+  return sideOf(piece, side).sockets.some((socket) => !isOnDrywall(piece, socket));
 }
 
 function checkAssets(house: House, assets: ReadonlySet<string>): Issue[] {
@@ -333,7 +351,11 @@ function checkAssets(house: House, assets: ReadonlySet<string>): Issue[] {
   );
   const textures = house.designs.flatMap((design) =>
     [design, ...design.variants]
-      .flatMap(({ floor, walls }) => [floor, ...Object.values(walls)])
+      .flatMap(({ floor, walls, furniture }) => [
+        floor,
+        ...Object.values(walls),
+        ...furniture.flatMap(finishesOf),
+      ])
       .flatMap(imageOf)
       .map((file) => ({ subject: design.room, file })),
   );

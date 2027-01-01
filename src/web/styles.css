@@ -286,6 +286,12 @@ input[type="search"] {
   grid-template-columns: minmax(0, 1fr) 76px 38px;
   gap: 6px;
 }
+.socket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 38px;
+  gap: 6px;
+  align-items: end;
+}
 .textures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));

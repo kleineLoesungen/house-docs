@@ -298,7 +298,7 @@ export class HouseScene {
     }
     const roomGroup = new Group();
     this.#designs.get(room.id)?.furniture.forEach((piece, index) => {
-      const model = buildFurniture(piece, room);
+      const model = buildFurniture(piece, room, () => this.#requestFrame());
       for (const part of model.children) this.#pieces.set(part, { room, index, piece });
       roomGroup.add(model);
     });

@@ -11,6 +11,7 @@ import {
 import { fromFirstCorner } from "../../house/geometry.ts";
 import { roundToMillimetre } from "../../house/ownObjects.ts";
 import type { Furniture, ObjectPart, Room } from "../../house/schema.ts";
+import { buildDrywallSides } from "./drywall.ts";
 
 const DEFAULT_COLOR = "#b9aa94";
 const PLANT_COLOR = "#5d8a5b";
@@ -71,10 +72,12 @@ const KITCHEN_UNIT: Part[] = [
 
 const TV: Part[] = [{ center: [0, 0.5, 0], size: [1, 1, 1], shade: 0.15 }];
 
-export function buildFurniture(piece: Furniture, room: Room): Group {
+/** @param onLoad called when an image on a drywall has arrived and the scene must be drawn again */
+export function buildFurniture(piece: Furniture, room: Room, onLoad: () => void): Group {
   const [x, y] = fromFirstCorner(room, piece.position);
   const group = new Group();
   for (const mesh of buildMeshes(piece)) group.add(mesh);
+  for (const mesh of buildDrywallSides(piece, onLoad)) group.add(mesh);
   group.position.set(x, piece.lift, y);
   group.rotation.y = (-piece.rotation * Math.PI) / 180;
   return group;

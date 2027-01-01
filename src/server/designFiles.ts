@@ -5,6 +5,7 @@ import { Document } from "yaml";
 import { findRoom } from "../house/house.ts";
 import {
   type DesignFile,
+  type DrywallSide,
   designFileSchema,
   type Furniture,
   type Variant,
@@ -119,13 +120,20 @@ function formatLook(document: Document, { floor, walls, furniture }: Omit<Varian
   };
 }
 
-function withoutDefaults({ rotation, lift, locked, ...piece }: Furniture): Partial<Furniture> {
+function withoutDefaults(furniture: Furniture): object {
+  const { rotation, lift, locked, front, back, ...piece } = furniture;
   return {
     ...piece,
     ...(rotation === 0 ? {} : { rotation }),
     ...(lift === 0 ? {} : { lift }),
     ...(locked ? { locked } : {}),
+    ...(front ? { front: withoutEmptySockets(front) } : {}),
+    ...(back ? { back: withoutEmptySockets(back) } : {}),
   };
+}
+
+function withoutEmptySockets({ finish, sockets }: DrywallSide): Partial<DrywallSide> {
+  return { ...(finish ? { finish } : {}), ...(sockets.length > 0 ? { sockets } : {}) };
 }
 
 /** Comment and empty lines at the top of a file. Comments further down cannot be kept. */
