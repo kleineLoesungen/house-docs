@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Mesh, Raycaster, SphereGeometry, Vector3 } from "three";
-import { bestAimed } from "./picking.ts";
+import { Mesh, Ray, Raycaster, SphereGeometry, Vector3 } from "three";
+import { bestAimed, narrowlyMissed } from "./picking.ts";
 
 const TOUCH_RADIUS_M = 0.16;
 
@@ -37,4 +37,14 @@ test("a device in front wins over a better aimed one far behind it", () => {
 
 test("a click beside everything means nothing", () => {
   assert.equal(clickAt(1, [device("only", 0)]), undefined);
+});
+
+test("a click next to a small device still finds the closest one, but not one far off", () => {
+  const ray = new Ray(new Vector3(0, 10, 0), new Vector3(0, -1, 0));
+  const things = [
+    { id: "near", position: new Vector3(0.2, 0, 0) },
+    { id: "nearer", position: new Vector3(0.1, 0, 0) },
+  ];
+  assert.equal(narrowlyMissed(ray, things, 0.03)?.id, "nearer");
+  assert.equal(narrowlyMissed(ray, things, 0.005), undefined);
 });

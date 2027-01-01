@@ -1,7 +1,7 @@
 /** Entry point of the page: load the house, then show one of three views next to the details. */
 import type { Issue } from "../house/check.ts";
+import { dependenciesOf, NO_DEPENDENCIES } from "../house/dependencies.ts";
 import { findRoom, type House } from "../house/house.ts";
-import { fedBy, indexDevices, parseReference, traceToSupply } from "../house/power.ts";
 import { findRoomItem } from "../house/roomItems.ts";
 import { UI } from "../texts/de.ts";
 import { choiceButtons, element, keepInPlace, markSelected } from "./dom.ts";
@@ -12,7 +12,6 @@ import { renderIssues } from "./panels/issues.ts";
 import { renderSearch } from "./panels/search.ts";
 import { formatPlace, parsePlace } from "./place.ts";
 import { createRoomsView, type DesignData } from "./roomsView.ts";
-import type { Highlight } from "./scene/electrical.ts";
 import type { SearchEntry } from "./searchIndex.ts";
 
 type ViewName = keyof typeof UI.views;
@@ -115,7 +114,7 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
     keepInPlace(
       () => (lastClicked && view.contains(lastClicked) ? lastClicked : undefined),
       () => {
-        roomsView.showSelected(id, highlightsFor(house, id));
+        roomsView.showSelected(id, id === undefined ? NO_DEPENDENCIES : dependenciesOf(house, id));
         electricalView.showSelected(id);
         markSelected(issuesView, id);
         showDetails();
@@ -168,12 +167,12 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
   function showRoom(id: string): void {
     select(undefined);
     showView("rooms");
-    roomsView.enterRoom(id);
+    roomsView.chooseRoom(id);
   }
 
   function showInRoom(id: string): void {
     showView("rooms");
-    roomsView.goTo(id);
+    roomsView.standBefore(id);
   }
 
   function showInPanel(): void {
@@ -218,28 +217,4 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
 function viewLabel(name: ViewName, issues: Issue[]): string {
   const label = UI.views[name];
   return name === "issues" && issues.length > 0 ? `${label} (${issues.length})` : label;
-}
-
-/** Marks the selection, its way to the supply, everything it feeds, and the cables between them. */
-function highlightsFor(house: House, id: string | undefined): ReadonlyMap<string, Highlight> {
-  const highlights = new Map<string, Highlight>();
-  if (id === undefined) return highlights;
-
-  const device = house.devices.find((candidate) => candidate.id === id);
-  if (device) {
-    const upstream = traceToSupply(indexDevices(house.devices), device).steps;
-    const related = [...upstream.map((step) => step.device), ...fedBy(house.devices, id)];
-    const relatedIds = new Set(related.map((item) => item.id));
-    for (const { id: relatedId, location } of related) {
-      highlights.set(relatedId, "related");
-      // Devices inside a panel have no marker of their own; the panel stands in for them.
-      if (location && "panel" in location) highlights.set(location.panel, "related");
-    }
-    for (const cable of house.cables) {
-      const ends = [cable.from, cable.to].map((reference) => parseReference(reference).id);
-      if (ends.every((end) => relatedIds.has(end))) highlights.set(cable.id, "related");
-    }
-  }
-  highlights.set(id, "selected");
-  return highlights;
 }

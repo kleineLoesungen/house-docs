@@ -14,6 +14,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { type Dependencies, NO_DEPENDENCIES } from "../../house/dependencies.ts";
 import { isInside } from "../../house/geometry.ts";
 import type { House } from "../../house/house.ts";
 import type { Measurement } from "../../house/measure.ts";
@@ -22,17 +23,18 @@ import type { Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
 import { findStandpoint, findStandpointFacing, spotAhead } from "../../house/walking.ts";
 import type { Selection } from "../design/selection.ts";
 import { Arranger, type ArrangerEvents, type Picked, type PickedPiece } from "./arranger.ts";
+import { buildDependencyOverlay, disposeDependencyOverlay } from "./dependencyOverlay.ts";
 import { buildDimensionLines, disposeDimensionLines } from "./dimensionLines.ts";
 import {
   buildCableMarker,
   buildDeviceMarker,
   buildPanelMarker,
-  type Highlight,
   type Marker,
 } from "./electrical.ts";
 import { buildFurniture } from "./furniture.ts";
 import { disposeMaterial, themeColor } from "./materials.ts";
-import { bestAimed } from "./picking.ts";
+import { bestAimed, narrowlyMissed } from "./picking.ts";
+import { buildRoomMark } from "./roomMark.ts";
 import { applyDesign, buildStorey, type Surface } from "./rooms.ts";
 import { buildSelectionFrame } from "./selectionFrame.ts";
 import { WalkControls } from "./walkControls.ts";
@@ -43,7 +45,9 @@ export type Angle = "top" | "free";
 export interface SceneEvents extends ArrangerEvents {
   /** A device or cable was clicked, or nothing while something was selected. */
   onSelect(id: string | undefined): void;
-  /** The visitor wants to enter a room or has walked into it. */
+  /** The floor of a room was clicked from above. */
+  onPickRoom(roomId: string, isDoubleClick: boolean): void;
+  /** The visitor has walked into a room. */
   onEnterRoom(roomId: string): void;
   /** Furniture or a wall was clicked to see its dimensions, or nothing. */
   onMeasure(picked: Picked | undefined): void;
@@ -55,6 +59,9 @@ const FIELD_OF_VIEW_DEGREES = 45;
 const WALKING_FIELD_OF_VIEW_DEGREES = 70;
 /** Pointer movement above this counts as turning the view, not as a click. */
 const CLICK_TOLERANCE_PIXELS = 6;
+const DOUBLE_CLICK_MS = 450;
+/** How far a click may miss a device, seen from above. */
+const MISSED_BY_PIXELS = 14;
 /** Markers sit in the wall surface, so a wall slightly in front does not hide them. */
 const HIDDEN_BEHIND_WALL_M = 0.3;
 /** Almost vertical; exactly vertical would leave the turning direction undefined. */
@@ -92,11 +99,14 @@ export class HouseScene {
   readonly #hiddenLayers = new Set<Layer>();
   #content?: StoreyContent;
   #floor?: Floor;
-  #highlights: ReadonlyMap<string, Highlight> = new Map();
+  #dependencies: Dependencies = NO_DEPENDENCIES;
+  #overlay?: Group;
+  #roomMark?: Object3D;
   #isFrameRequested = false;
   #visitedRoomId?: string;
   #framed?: { corners: PlanPoint[]; angle: Angle };
   #hasSize = false;
+  #lastFloorClick?: { roomId: string; time: number };
 
   /** @throws if the browser has no WebGL */
   constructor(host: HTMLElement, house: House, events: SceneEvents) {
@@ -206,9 +216,20 @@ export class HouseScene {
     this.#applyLayers();
   }
 
-  setHighlights(highlights: ReadonlyMap<string, Highlight>): void {
-    this.#highlights = highlights;
+  showDependencies(dependencies: Dependencies): void {
+    this.#dependencies = dependencies;
     this.#applyHighlights();
+  }
+
+  /** Shows from above which room is chosen. */
+  markRoom(room: Room | undefined): void {
+    if (this.#roomMark) {
+      this.#roomMark.removeFromParent();
+      disposeAll(this.#roomMark);
+    }
+    this.#roomMark = room && !this.#walk.isActive ? buildRoomMark(room) : undefined;
+    if (this.#roomMark) this.#content?.root.add(this.#roomMark);
+    this.#requestFrame();
   }
 
   /**
@@ -226,11 +247,13 @@ export class HouseScene {
       ? findStandpointFacing(room, furniture, facing)
       : findStandpoint(room, furniture);
     this.#walk.start(this.#floor, standpoint);
+    this.#showOverlay();
   }
 
   /** Moves the camera above the house so that the area fills the view. */
   frame(corners: PlanPoint[], angle: Angle): void {
     this.#walk.stop();
+    this.#showOverlay();
     this.#controls.enabled = true;
     this.#setFieldOfView(FIELD_OF_VIEW_DEGREES);
     this.#framed = { corners, angle };
@@ -332,14 +355,48 @@ export class HouseScene {
     for (const [layer, group] of Object.entries(this.#content?.layers ?? {})) {
       group.visible = !this.#hiddenLayers.has(layer as Layer);
     }
+    this.#showOverlay();
     this.#requestFrame();
   }
 
   #applyHighlights(): void {
+    const { relations } = this.#dependencies;
+    const other = relations.size > 0 ? "faded" : "none";
     for (const marker of this.#content?.markers ?? []) {
-      marker.setHighlight(this.#highlights.get(marker.id) ?? "none");
+      marker.setHighlight(relations.get(marker.id) ?? other);
     }
+    this.#buildOverlay();
     this.#requestFrame();
+  }
+
+  #buildOverlay(): void {
+    if (this.#overlay) {
+      this.#overlay.removeFromParent();
+      disposeDependencyOverlay(this.#overlay);
+    }
+    const { relations, links } = this.#dependencies;
+    const positions = new Map(
+      (this.#content?.markers ?? [])
+        .filter(({ group }) => group.parent === this.#content?.layers.devices)
+        .map(({ id, group }) => [id, group.position.clone().multiplyScalar(METRES_PER_CM)]),
+    );
+    const dots = [...positions].flatMap(([id, position]) => {
+      const relation = relations.get(id);
+      return relation ? [{ position, relation }] : [];
+    });
+    const arcs = links.flatMap(({ from, to, relation }) => {
+      const [start, end] = [positions.get(from), positions.get(to)];
+      return start && end ? [{ from: start, to: end, relation }] : [];
+    });
+    this.#overlay = buildDependencyOverlay(dots, arcs);
+    this.#scene.add(this.#overlay);
+    this.#showOverlay();
+  }
+
+  /** Only from above. Close to a wall an arc could be mistaken for the path of a cable. */
+  #showOverlay(): void {
+    if (!this.#overlay) return;
+    this.#overlay.visible = !this.#walk.isActive && !this.#hiddenLayers.has("devices");
   }
 
   #setFieldOfView(degrees: number): void {
@@ -361,12 +418,12 @@ export class HouseScene {
     });
   }
 
-  /** Selects or measures what was clicked. A click on the floor closes a selection or leads there. */
+  /** Selects or measures what was clicked. A click on the floor closes a selection, leads there or chooses the room. */
   #handleClick(event: PointerEvent): void {
     const raycaster = this.#aimAt(event);
     const id = this.#idAt(raycaster);
     const target = id === undefined ? this.#arranger.targetAt(raycaster) : undefined;
-    const isSelectionOpen = this.#highlights.size > 0;
+    const isSelectionOpen = this.#dependencies.relations.size > 0;
     if (id !== undefined || isSelectionOpen) this.#events.onSelect(id);
     if (id !== undefined) return;
     if (target) {
@@ -376,9 +433,16 @@ export class HouseScene {
 
     const spot = this.#floorSpotAt(raycaster);
     if (!spot) this.#events.onMeasure(undefined);
+    const previous = this.#lastFloorClick;
+    this.#lastFloorClick = spot && { roomId: spot.roomId, time: event.timeStamp };
     if (!spot || isSelectionOpen) return;
-    if (this.#walk.isActive) this.#walk.walkTo(spot.position);
-    else this.#events.onEnterRoom(spot.roomId);
+    if (this.#walk.isActive) {
+      this.#walk.walkTo(spot.position);
+      return;
+    }
+    const isDoubleClick =
+      previous?.roomId === spot.roomId && event.timeStamp - previous.time < DOUBLE_CLICK_MS;
+    this.#events.onPickRoom(spot.roomId, isDoubleClick);
   }
 
   #aimAt(event: PointerEvent): Raycaster {
@@ -420,8 +484,23 @@ export class HouseScene {
     };
     return (
       nearestIn(layers.devices, wallDistance + HIDDEN_BEHIND_WALL_M) ??
+      this.#missedDevice(raycaster, wallDistance) ??
       nearestIn(layers.cables, Infinity)
     );
+  }
+
+  /** Inside a room everything is large enough to be hit. */
+  #missedDevice({ ray }: Raycaster, wallDistance: number): string | undefined {
+    if (!this.#content?.layers.devices.visible || this.#walk.isActive) return undefined;
+    const { layers, markers } = this.#content;
+    const visible = markers
+      .filter(({ group }) => group.parent === layers.devices)
+      .map(({ id, group }) => ({ id, position: group.getWorldPosition(new Vector3()) }))
+      .filter(
+        ({ position }) => position.distanceTo(ray.origin) < wallDistance + HIDDEN_BEHIND_WALL_M,
+      );
+    const radiansPerPixel = (this.#camera.fov * Math.PI) / 180 / this.#host.clientHeight;
+    return narrowlyMissed(ray, visible, MISSED_BY_PIXELS * radiansPerPixel)?.id;
   }
 
   #followTheme(): void {

@@ -9,9 +9,11 @@ import {
   SphereGeometry,
   Vector3,
 } from "three";
+import type { Relation } from "../../house/dependencies.ts";
 import { findWall, fromFirstCorner, pointOnWall } from "../../house/geometry.ts";
 import type { Cable, Device, DeviceType, Floor, Room, WallLocation } from "../../house/schema.ts";
 import { TYPICAL_PANEL_HEIGHT_CM, typicalHeightOf } from "../../house/typicalHeights.ts";
+import { RELATION_COLORS } from "./relationColors.ts";
 
 /** Something in the scene that can be clicked and highlighted. */
 export interface Marker {
@@ -21,13 +23,13 @@ export interface Marker {
   setHighlight(state: Highlight): void;
 }
 
-export type Highlight = "none" | "related" | "selected";
+/** "faded" steps back while something else is selected. */
+export type Highlight = "none" | "faded" | "selected" | Relation;
 
-/** Differs from related ones, because the other half of a double socket is often related. */
-const SELECTED_COLOR = new Color("#e0245e");
-const RELATED_COLOR = new Color("#ff8c1a");
 const SELECTED_SCALE = 1.7;
 const RELATED_SCALE = 1.3;
+const FADED_MARKER_OPACITY = 0.3;
+const FADED_CABLE_OPACITY = 0.12;
 /** Larger than the marker itself so that it can be hit with a finger. */
 const HIT_RADIUS_CM = 16;
 const CABLE_RADIUS_CM = 1.4;
@@ -120,9 +122,10 @@ export function buildCableMarker(cable: Cable): Marker | undefined {
 
   const normalColor = new Color(CABLE_COLOR);
   const setHighlight = (state: Highlight): void => {
-    const color = state === "none" ? normalColor : highlightColor(state);
+    const color = highlightColor(state) ?? normalColor;
     material.color.copy(color);
     material.emissive.copy(color);
+    material.opacity = state === "faded" ? FADED_CABLE_OPACITY : 1;
   };
   return { id: cable.id, group, hitTarget, setHighlight };
 }
@@ -157,13 +160,15 @@ function createMarker(
   group.add(hitSphere);
   const normalColor = material.color.clone();
   const setHighlight = (state: Highlight): void => {
-    const isHighlighted = state !== "none";
-    material.color.copy(isHighlighted ? highlightColor(state) : normalColor);
-    material.emissive.copy(highlightColor(state));
+    const color = highlightColor(state);
+    const isHighlighted = color !== undefined;
+    material.color.copy(color ?? normalColor);
+    material.emissive.copy(color ?? normalColor);
     material.emissiveIntensity = isHighlighted ? 0.4 : 0;
+    material.opacity = state === "faded" ? FADED_MARKER_OPACITY : 1;
     // Highlighted markers stay visible behind walls, otherwise the chain would have gaps.
     material.depthTest = !isHighlighted;
-    material.transparent = isHighlighted;
+    material.transparent = state !== "none";
     material.needsUpdate = true;
     group.scale.setScalar(scaleFor(state));
   };
@@ -171,14 +176,14 @@ function createMarker(
   return { id, group, hitTarget: [hitSphere], setHighlight };
 }
 
-function highlightColor(state: Highlight): Color {
-  return state === "selected" ? SELECTED_COLOR : RELATED_COLOR;
+/** @returns undefined if the thing keeps its own color */
+function highlightColor(state: Highlight): Color | undefined {
+  return state === "none" || state === "faded" ? undefined : new Color(RELATION_COLORS[state]);
 }
 
 function scaleFor(state: Highlight): number {
   if (state === "selected") return SELECTED_SCALE;
-  if (state === "related") return RELATED_SCALE;
-  return 1;
+  return state === "none" || state === "faded" ? 1 : RELATED_SCALE;
 }
 
 function invisible(mesh: Mesh): Mesh {

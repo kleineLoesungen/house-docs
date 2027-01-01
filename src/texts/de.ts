@@ -86,7 +86,12 @@ export const UI = {
   insideView: "Im Raum",
   walkingHint:
     "Ziehen: umsehen · Boden anklicken: hingehen · W A S D oder Pfeile: laufen · Steckdose, Wand oder Möbel anklicken: Maße",
-  overviewHint: "Boden anklicken: hineingehen · Steckdose, Wand oder Möbel anklicken: Maße",
+  overviewHint:
+    "Gerät anklicken: was daran hängt · Boden anklicken: Raum wählen, doppelt: hineingehen",
+  dependencies: {
+    names: { source: "Stromzufuhr", fed: "Wird versorgt", control: "Steuerung" },
+    alsoOn: (floor: string) => `Weiter im ${floor}`,
+  },
   search: "Suchen",
   searchPlaceholder: "Steckdose, Raum, ID …",
   noResults: "Nichts gefunden.",
