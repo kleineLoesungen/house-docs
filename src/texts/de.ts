@@ -169,6 +169,7 @@ export const UI = {
     lamp: "Lampe",
     plant: "Pflanze",
     stairs: "Treppe",
+    open_stairs: "Treppe, unten offen",
     wall_board: "Wandbrett",
     wall_cabinet: "Hängeschrank",
     kitchen_unit: "Küchenzeile",
