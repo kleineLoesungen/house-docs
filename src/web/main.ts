@@ -63,10 +63,16 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
   );
   const heading = element("h1", "", house.name);
   host.replaceChildren(
-    element("header", "top", heading, tabs.node, renderSearch(house, goTo)),
+    element("header", "top", heading, tabs.node, renderSearch(house, openFound)),
     body,
   );
   showView("rooms");
+
+  /** For everything chosen outside the 3D view: the picture follows, even behind another tab. */
+  function open(id: string): void {
+    select(id);
+    roomsView.goTo(id);
+  }
 
   function select(id: string | undefined): void {
     selectedId = id;
@@ -83,8 +89,8 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
       [...house.devices, ...house.panels, ...house.cables].some((item) => item.id === id);
     const content = {
       rooms: () => roomsView.node,
-      electrical: () => renderElectrical(house, selectedId, select),
-      issues: () => renderIssues(issues, isSelectable, select),
+      electrical: () => renderElectrical(house, selectedId, open),
+      issues: () => renderIssues(issues, isSelectable, open),
     }[name]();
     const scrollTop = view.scrollTop;
     view.replaceChildren(content);
@@ -96,7 +102,7 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
       selectedId === undefined
         ? undefined
         : renderDetails(house, selectedId, {
-            select,
+            select: open,
             close: () => select(undefined),
             showInRoom,
           });
@@ -104,23 +110,21 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
     body.replaceChildren(view, ...(details ? [details] : []));
   }
 
-  function goTo({ kind, id }: SearchEntry): void {
+  function openFound({ kind, id }: SearchEntry): void {
     if (kind === "room") {
       select(undefined);
       showView("rooms");
       roomsView.enterRoom(id);
       return;
     }
-    select(id);
-    if (findRoomItem(house, id)) showInRoom(id);
+    open(id);
+    if (findRoomItem(house, id)) showView("rooms");
     else showInPanel();
   }
 
   function showInRoom(id: string): void {
-    // Something inside a cabinet has no place of its own in the room; the cabinet stands in for it.
-    const location = house.devices.find((device) => device.id === id)?.location;
     showView("rooms");
-    roomsView.faceItem(location && "panel" in location ? location.panel : id);
+    roomsView.goTo(id);
   }
 
   function showInPanel(): void {

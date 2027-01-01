@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findRoomItem, listItemsInRoom, spotOf } from "./roomItems.ts";
+import { findItemOrItsPanel, findRoomItem, listItemsInRoom, spotOf } from "./roomItems.ts";
 import { testDevice, testFloor, testHouse } from "./testHouse.ts";
 
 const floor = testFloor();
@@ -27,6 +27,12 @@ test("a room lists its panel first, then its devices by number", () => {
 test("a device inside a panel has no place of its own in the room", () => {
   const breaker = testDevice({ id: "F1", type: "breaker", location: { panel: "P1", modules: 1 } });
   assert.equal(findRoomItem(testHouse({ devices: [breaker] }), "F1"), undefined);
+});
+
+test("something inside a panel is found in the room at its panel", () => {
+  const house = testHouse();
+  assert.equal(findItemOrItsPanel(house, "breaker")?.id, "panel");
+  assert.equal(findItemOrItsPanel(house, "button")?.id, "button");
 });
 
 test("the spot of a socket is on its wall, at its height and facing the room", () => {

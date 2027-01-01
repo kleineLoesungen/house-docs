@@ -33,6 +33,12 @@ test("a room is found before the things inside it", () => {
   assert.equal(search(index, "left")[0]?.kind, "room");
 });
 
+test("a room comes before a breaker that is named after it", () => {
+  const breaker = testDevice({ id: "A1", type: "breaker", name: "Left" });
+  const [first] = search(buildSearchIndex(testHouse({ devices: [breaker] })), "left");
+  assert.equal(first?.kind, "room");
+});
+
 test("all words have to match, in any order and case", () => {
   assert.deepEqual(idsFor("LEFT desk"), ["S12"]);
   assert.deepEqual(idsFor("right desk"), []);
