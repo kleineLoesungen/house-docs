@@ -8,6 +8,7 @@ import {
   resolveOpening,
   wallsOf,
 } from "./geometry.ts";
+import type { ItemSpot } from "./roomItems.ts";
 import type { Floor, Furniture, PlanPoint, Room } from "./schema.ts";
 
 /** Half the width of a visitor. Narrow doors of 70 cm must still be passable. */
@@ -20,6 +21,8 @@ const TOLERANCE_CM = 0.1;
 /** Distance kept to the walls when entering a room, so that the view is not blocked. */
 const ENTRY_CLEARANCE_CM = 60;
 const SEARCH_GRID_CM = 20;
+/** Close enough to recognise a socket, far enough to see what is around it. */
+const VIEWING_DISTANCE_CM = 150;
 /** Lower things such as rugs can be stood on. */
 const MAX_STANDING_HEIGHT_CM = 5;
 
@@ -31,6 +34,8 @@ export interface Obstacle {
 export interface Standpoint {
   position: PlanPoint;
   lookAt: PlanPoint;
+  /** Height above the floor to look at; without it, straight ahead. */
+  lookAtHeight?: number;
 }
 
 /** Walls with gaps at the doors and passages between rooms. Windows and outer doors stay closed. */
@@ -98,6 +103,39 @@ export function findStandpoint(room: Room, furniture: Furniture[]): Standpoint {
     .filter((place) => !furniture.some((piece) => isOnFurniture(piece, room, place)))
     .sort((a, b) => distanceBetween(b, middle.position) - distanceBetween(a, middle.position))[0];
   return { position: position ?? middle.position, lookAt: middle.position };
+}
+
+/** A free place in front of something in the room, from which it can be seen past the corners. */
+export function findStandpointFacing(
+  room: Room,
+  furniture: Furniture[],
+  { position, height, inward }: ItemSpot,
+): Standpoint {
+  const walls = wallsOf(room.corners);
+  // Below a lamp there is no front; any place at a distance shows it.
+  const distanceToIdeal = (place: PlanPoint): number =>
+    inward
+      ? distanceBetween(place, [
+          position[0] + inward[0] * VIEWING_DISTANCE_CM,
+          position[1] + inward[1] * VIEWING_DISTANCE_CM,
+        ])
+      : Math.abs(distanceBetween(place, position) - VIEWING_DISTANCE_CM);
+  const [best] = gridPoints(room.corners)
+    .filter((place) => isInside(place, room.corners))
+    .filter((place) => clearanceAt(walls, place) >= BODY_RADIUS_CM)
+    .filter((place) => !furniture.some((piece) => isOnFurniture(piece, room, place)))
+    .filter((place) => isInSight(room, place, position))
+    .sort((a, b) => distanceToIdeal(a) - distanceToIdeal(b));
+  const standpoint = best ?? findStandpoint(room, furniture).position;
+  return { position: standpoint, lookAt: position, lookAtHeight: height };
+}
+
+/** Whether the line between both points stays inside the room. */
+function isInSight(room: Room, from: PlanPoint, to: PlanPoint): boolean {
+  const stepCount = Math.floor(distanceBetween(from, to) / MAX_STEP_CM);
+  return Array.from({ length: stepCount }, (_, step) =>
+    stepTowards(from, to, step * MAX_STEP_CM),
+  ).every((point) => isInside(point, room.corners));
 }
 
 /**

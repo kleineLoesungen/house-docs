@@ -17,8 +17,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { isInside } from "../../house/geometry.ts";
 import type { House } from "../../house/house.ts";
 import type { Measurement } from "../../house/measure.ts";
+import type { ItemSpot } from "../../house/roomItems.ts";
 import type { Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
-import { findStandpoint, spotAhead } from "../../house/walking.ts";
+import { findStandpoint, findStandpointFacing, spotAhead } from "../../house/walking.ts";
 import type { Selection } from "../design/selection.ts";
 import { Arranger, type ArrangerEvents, type Picked, type PickedPiece } from "./arranger.ts";
 import { buildDimensionLines, disposeDimensionLines } from "./dimensionLines.ts";
@@ -31,6 +32,7 @@ import {
 } from "./electrical.ts";
 import { buildFurniture } from "./furniture.ts";
 import { disposeMaterial, themeColor } from "./materials.ts";
+import { bestAimed } from "./picking.ts";
 import { applyDesign, buildStorey, type Surface } from "./rooms.ts";
 import { buildSelectionFrame } from "./selectionFrame.ts";
 import { WalkControls } from "./walkControls.ts";
@@ -209,15 +211,21 @@ export class HouseScene {
     this.#applyHighlights();
   }
 
-  /** Puts the visitor into a room, at eye level. Nothing happens if they are already there. */
-  enterRoom(room: Room): void {
+  /**
+   * Puts the visitor into a room, at eye level. Without something to face, nothing happens if they
+   * are already there.
+   */
+  enterRoom(room: Room, facing?: ItemSpot): void {
     const isAlreadyThere = this.#walk.isActive && this.#visitedRoomId === room.id;
-    if (!this.#floor || isAlreadyThere) return;
-    const design = this.#designs.get(room.id);
+    if (!this.#floor || (isAlreadyThere && !facing)) return;
+    const furniture = this.#designs.get(room.id)?.furniture ?? [];
     this.#visitedRoomId = room.id;
     this.#controls.enabled = false;
     this.#setFieldOfView(WALKING_FIELD_OF_VIEW_DEGREES);
-    this.#walk.start(this.#floor, findStandpoint(room, design?.furniture ?? []));
+    const standpoint = facing
+      ? findStandpointFacing(room, furniture, facing)
+      : findStandpoint(room, furniture);
+    this.#walk.start(this.#floor, standpoint);
   }
 
   /** Moves the camera above the house so that the area fills the view. */
@@ -402,10 +410,11 @@ export class HouseScene {
     const nearestIn = (layer: Group, maxDistance: number): string | undefined => {
       if (!layer.visible) return undefined;
       const candidates = markers.filter((marker) => marker.group.parent === layer);
-      const hit = raycaster.intersectObjects(
+      const hits = raycaster.intersectObjects(
         candidates.flatMap((marker) => marker.hitTarget),
         false,
-      )[0];
+      );
+      const hit = layer === layers.devices ? bestAimed(raycaster, hits) : hits[0];
       if (!hit || hit.distance > maxDistance) return undefined;
       return candidates.find((marker) => marker.hitTarget.some((mesh) => mesh === hit.object))?.id;
     };

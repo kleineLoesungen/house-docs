@@ -18,6 +18,9 @@ Format nach [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), Vers
 - Varianten je Raum: Ideen festhalten, vergleichen, aktiv setzen und verwerfen.
 - Maße beim Anklicken: Abstände von Steckdosen, Leuchten, Verteilern und Möbeln, dazu Größe und Öffnungen jeder Wand.
 - Eigene Objekte aus Bauteilen, dazu Wandbrett, Hängeschrank und Küchenzeile.
+- Suche in der Kopfzeile: findet Geräte, Verteiler und Räume aus jeder Ansicht und stellt dich im Raum davor.
+- Liste der Elemente im gewählten Raum mit Höhe und Hinweis auf Geschätztes und Fehlendes.
+- Die Hälften einer Doppeldose sind einzeln zu sehen und sicher anzuklicken.
 - Musterhaus als Vorlage.
 - Fehlende Schreibrechte werden beim Start protokolliert und in der App als Ursache genannt.
 - Fertiges Container-Image und Compose-Datei für den Betrieb auf einer NAS.

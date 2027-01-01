@@ -23,7 +23,9 @@ export interface Marker {
 
 export type Highlight = "none" | "related" | "selected";
 
-const HIGHLIGHT_COLOR = new Color("#ff8c1a");
+/** Differs from related ones, because the other half of a double socket is often related. */
+const SELECTED_COLOR = new Color("#e0245e");
+const RELATED_COLOR = new Color("#ff8c1a");
 const SELECTED_SCALE = 1.7;
 const RELATED_SCALE = 1.3;
 /** Larger than the marker itself so that it can be hit with a finger. */
@@ -33,6 +35,8 @@ const CABLE_HIT_RADIUS_CM = 6;
 const DASH_CM = 12;
 const GAP_CM = 9;
 const CABLE_COLOR = "#2f7fd0";
+/** Two halves of a double socket are 7.1 cm apart, so that each stays visible on its own. */
+const SOCKET_SIZE_CM = 6.6;
 
 const MARKER_COLORS: Partial<Record<DeviceType, string>> = {
   socket: "#2f7fd0",
@@ -57,8 +61,8 @@ export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Mar
   const group = new Group();
   if ("wall" in location) {
     if (!placeOnWall(group, room, location, typicalHeightOf(device.type))) return undefined;
-    const width = device.type === "shutter" ? 40 : 12;
-    const plate = new Mesh(new BoxGeometry(width, 12, 3), material);
+    const [width, height] = plateSize(device.type);
+    const plate = new Mesh(new BoxGeometry(width, height, 3), material);
     plate.position.z = 1.5;
     group.add(plate);
   } else {
@@ -116,11 +120,16 @@ export function buildCableMarker(cable: Cable): Marker | undefined {
 
   const normalColor = new Color(CABLE_COLOR);
   const setHighlight = (state: Highlight): void => {
-    const color = state === "none" ? normalColor : HIGHLIGHT_COLOR;
+    const color = state === "none" ? normalColor : highlightColor(state);
     material.color.copy(color);
     material.emissive.copy(color);
   };
   return { id: cable.id, group, hitTarget, setHighlight };
+}
+
+function plateSize(type: DeviceType): [width: number, height: number] {
+  if (type === "socket") return [SOCKET_SIZE_CM, SOCKET_SIZE_CM];
+  return [type === "shutter" ? 40 : 12, 12];
 }
 
 /** Local z then points into the room and local y upwards. */
@@ -146,10 +155,12 @@ function createMarker(
 ): Marker {
   const hitSphere = invisible(new Mesh(new SphereGeometry(hitRadius, 8, 6), material));
   group.add(hitSphere);
+  const normalColor = material.color.clone();
   const setHighlight = (state: Highlight): void => {
     const isHighlighted = state !== "none";
-    material.emissive.copy(HIGHLIGHT_COLOR);
-    material.emissiveIntensity = isHighlighted ? 0.9 : 0;
+    material.color.copy(isHighlighted ? highlightColor(state) : normalColor);
+    material.emissive.copy(highlightColor(state));
+    material.emissiveIntensity = isHighlighted ? 0.4 : 0;
     // Highlighted markers stay visible behind walls, otherwise the chain would have gaps.
     material.depthTest = !isHighlighted;
     material.transparent = isHighlighted;
@@ -158,6 +169,10 @@ function createMarker(
   };
   setHighlight("none");
   return { id, group, hitTarget: [hitSphere], setHighlight };
+}
+
+function highlightColor(state: Highlight): Color {
+  return state === "selected" ? SELECTED_COLOR : RELATED_COLOR;
 }
 
 function scaleFor(state: Highlight): number {

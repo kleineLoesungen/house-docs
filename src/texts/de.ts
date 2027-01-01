@@ -76,6 +76,8 @@ export const UI = {
   views: { rooms: "Räume", electrical: "Elektrik", issues: "Prüfung" },
   floors: "Geschoss",
   roomsHeading: "Räume",
+  roomItems: (count: number) => `Elemente (${count})`,
+  heightMissing: "Höhe fehlt",
   wholeFloor: "Ganzes Geschoss",
   layers: "Anzeigen",
   layerNames: { furniture: "Möbel", devices: "Elektrik", cables: "Leitungen" },

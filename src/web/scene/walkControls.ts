@@ -80,11 +80,13 @@ export class WalkControls {
     return this.#isActive && (this.#pressed.size > 0 || this.#target !== undefined);
   }
 
-  start(floor: Floor, { position, lookAt }: Standpoint): void {
+  start(floor: Floor, { position, lookAt, lookAtHeight }: Standpoint): void {
     this.#obstacles = findObstacles(floor);
     this.#position = position;
     this.#yaw = Math.atan2(position[0] - lookAt[0], position[1] - lookAt[1]);
-    this.#pitch = 0;
+    const rise = (lookAtHeight ?? EYE_HEIGHT_CM) - EYE_HEIGHT_CM;
+    const pitch = Math.atan2(rise, distanceBetween(position, lookAt));
+    this.#pitch = Math.min(Math.max(pitch, -MAX_PITCH), MAX_PITCH);
     this.#isActive = true;
     this.#stopMoving();
     this.#placeCamera();

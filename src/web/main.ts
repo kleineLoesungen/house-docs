@@ -1,14 +1,17 @@
 /** Entry point of the page: load the house, then show one of three views next to the details. */
 import type { Issue } from "../house/check.ts";
-import { type House, roomIdOfDevice } from "../house/house.ts";
+import type { House } from "../house/house.ts";
 import { fedBy, indexDevices, parseReference, traceToSupply } from "../house/power.ts";
+import { findRoomItem } from "../house/roomItems.ts";
 import { UI } from "../texts/de.ts";
 import { choiceButtons, element } from "./dom.ts";
 import { renderDetails } from "./panels/details.ts";
 import { renderElectrical } from "./panels/electrical.ts";
 import { renderIssues } from "./panels/issues.ts";
+import { renderSearch } from "./panels/search.ts";
 import { createRoomsView, type DesignData } from "./roomsView.ts";
 import type { Highlight } from "./scene/electrical.ts";
+import type { SearchEntry } from "./searchIndex.ts";
 
 type ViewName = keyof typeof UI.views;
 
@@ -59,7 +62,10 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
     showView,
   );
   const heading = element("h1", "", house.name);
-  host.replaceChildren(element("header", "top", heading, tabs.node), body);
+  host.replaceChildren(
+    element("header", "top", heading, tabs.node, renderSearch(house, goTo)),
+    body,
+  );
   showView("rooms");
 
   function select(id: string | undefined): void {
@@ -98,23 +104,34 @@ function showHouse(host: HTMLElement, house: House, issues: Issue[], designData:
     body.replaceChildren(view, ...(details ? [details] : []));
   }
 
+  function goTo({ kind, id }: SearchEntry): void {
+    if (kind === "room") {
+      select(undefined);
+      showView("rooms");
+      roomsView.enterRoom(id);
+      return;
+    }
+    select(id);
+    if (findRoomItem(house, id)) showInRoom(id);
+    else showInPanel();
+  }
+
   function showInRoom(id: string): void {
-    const roomId = findRoomId(house, id);
-    if (roomId === undefined) return;
+    // Something inside a cabinet has no place of its own in the room; the cabinet stands in for it.
+    const location = house.devices.find((device) => device.id === id)?.location;
     showView("rooms");
-    roomsView.showRoom(roomId);
+    roomsView.faceItem(location && "panel" in location ? location.panel : id);
+  }
+
+  function showInPanel(): void {
+    showView("electrical");
+    view.querySelector(".is-selected")?.scrollIntoView({ block: "center" });
   }
 }
 
 function viewLabel(name: ViewName, issues: Issue[]): string {
   const label = UI.views[name];
   return name === "issues" && issues.length > 0 ? `${label} (${issues.length})` : label;
-}
-
-function findRoomId(house: House, id: string): string | undefined {
-  const device = house.devices.find((candidate) => candidate.id === id);
-  if (device) return roomIdOfDevice(house, device);
-  return house.panels.find((panel) => panel.id === id)?.location.room;
 }
 
 /** Marks the selection, its way to the supply, everything it feeds, and the cables between them. */

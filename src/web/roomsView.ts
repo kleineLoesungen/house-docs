@@ -2,6 +2,7 @@
 import { movePiece, withPiece } from "../house/design.ts";
 import { fromFirstCorner } from "../house/geometry.ts";
 import { findRoom, type House } from "../house/house.ts";
+import { findRoomItem, type ItemSpot, listItemsInRoom, spotOf } from "../house/roomItems.ts";
 import type { Floor, Room } from "../house/schema.ts";
 import { UI } from "../texts/de.ts";
 import { putDesign } from "./design/api.ts";
@@ -12,7 +13,7 @@ import { renderVariantButtons } from "./design/variantList.ts";
 import { button, choiceButtons, element } from "./dom.ts";
 import { renderMeasureBox } from "./measureBox.ts";
 import { type Measured, measureDeviceOrPanel, measureSelection } from "./measureTarget.ts";
-import { renderSearch } from "./panels/search.ts";
+import { renderRoomItems } from "./panels/roomItems.ts";
 import type { Picked } from "./scene/arranger.ts";
 import type { Highlight } from "./scene/electrical.ts";
 import { type Angle, HouseScene, type Layer, type SceneEvents } from "./scene/houseScene.ts";
@@ -23,7 +24,9 @@ const LAYERS: Layer[] = ["furniture", "devices", "cables"];
 
 export interface RoomsView {
   node: HTMLElement;
-  showRoom(roomId: string): void;
+  enterRoom(roomId: string): void;
+  /** Leads to a device or panel and turns towards it. Does nothing if it has no place in a room. */
+  faceItem(id: string): void;
   /** @param id selected device, panel or cable; its dimensions are shown as well */
   showSelected(id: string | undefined, highlights: ReadonlyMap<string, Highlight>): void;
 }
@@ -51,6 +54,7 @@ export function createRoomsView(
       selection = picked;
       showSelection();
       renderRoomList();
+      renderItemList();
     },
     onDrag: ({ room: ownRoom, index, piece }, [x, y], dragKey) => {
       const [originX, originY] = fromFirstCorner(ownRoom, [0, 0]);
@@ -106,12 +110,18 @@ export function createRoomsView(
       if (floor) show(floor, room, chosen);
     },
   );
-  const roomList = element("div", "list");
+  const roomList = element("div", "group");
+  const itemHost = element("section", "");
   const variantHost = element("section", "variants");
   const measureHost = element("div", "measure-host");
   const arrangeButton = button(UI.design.start, () => setArranging(!isArranging), "arrange");
 
-  function show(nextFloor: Floor, chosenRoom: Room | undefined, nextView: View): void {
+  function show(
+    nextFloor: Floor,
+    chosenRoom: Room | undefined,
+    nextView: View,
+    facing?: ItemSpot,
+  ): void {
     // Without a chosen room, "inside" starts in the first one.
     const nextRoom = chosenRoom ?? (nextView === "inside" ? nextFloor.rooms[0] : undefined);
     if (nextRoom !== room) selection = undefined;
@@ -119,7 +129,7 @@ export function createRoomsView(
     room = nextRoom;
     view = nextRoom ? nextView : fromOutside(nextView);
     scene?.showFloor(nextFloor);
-    if (view === "inside" && nextRoom) scene?.enterRoom(nextRoom);
+    if (view === "inside" && nextRoom) scene?.enterRoom(nextRoom, facing);
     else scene?.frame(nextRoom?.corners ?? nextFloor.outline, fromOutside(view));
     floorButtons.setActive(nextFloor);
     viewButtons.setActive(view);
@@ -127,6 +137,7 @@ export function createRoomsView(
     showSelection();
     showMeasurement();
     renderRoomList();
+    renderItemList();
     renderVariants();
   }
 
@@ -161,6 +172,29 @@ export function createRoomsView(
         ),
       ),
     );
+  }
+
+  function renderItemList(): void {
+    const items = room && !isArranging ? listItemsInRoom(house, room.id) : [];
+    itemHost.hidden = items.length === 0;
+    itemHost.replaceChildren(
+      element("h3", "", UI.roomItems(items.length)),
+      renderRoomItems(items, selectedId, ({ id }) => {
+        onSelect(id);
+        // From outside, the highlighted marker is enough and the chosen angle stays.
+        if (view === "inside") faceItem(id);
+      }),
+    );
+  }
+
+  function faceItem(id: string): void {
+    const item = findRoomItem(house, id);
+    const found = item && findRoom(house, item.location.room);
+    if (!found) return;
+    if (isArranging) setArranging(false);
+    show(found.floor, found.room, "inside", spotOf(found.floor, found.room, item));
+    // On a phone the list is below the picture.
+    stage.scrollIntoView({ block: "nearest" });
   }
 
   function showHint(): void {
@@ -215,6 +249,7 @@ export function createRoomsView(
     showHint();
     showSelection();
     showMeasurement();
+    renderItemList();
     renderVariants();
     // The details of a device would take the space of the design panel.
     if (isOn) onSelect(undefined);
@@ -229,9 +264,9 @@ export function createRoomsView(
   const controls = element(
     "div",
     "controls",
-    renderSearch(house, onSelect),
     element("section", "", element("h3", "", UI.floors), floorButtons.node),
     element("section", "", element("h3", "", UI.roomsHeading), roomList),
+    itemHost,
     variantHost,
     renderLayerSwitches((layer, isVisible) => scene?.setLayerVisible(layer, isVisible)),
   );
@@ -241,12 +276,13 @@ export function createRoomsView(
 
   return {
     node,
-    // From above, the selected device and its cables are easier to find than at eye level.
-    showRoom: (roomId) => showRoom(roomId, fromOutside(view)),
+    enterRoom: (roomId) => showRoom(roomId, "inside"),
+    faceItem,
     showSelected: (id, highlights) => {
       selectedId = id;
       if (id !== undefined) measuredTarget = undefined;
       scene?.setHighlights(highlights);
+      renderItemList();
       showMeasurement();
     },
   };
