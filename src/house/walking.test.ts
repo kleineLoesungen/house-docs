@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isInside } from "./geometry.ts";
+import type { ItemSpot } from "./roomItems.ts";
 import type { Furniture, Opening, PlanPoint } from "./schema.ts";
 import { roomWithPartition, testFloor } from "./testHouse.ts";
 import {
   findObstacles,
   findStandpoint,
+  findStandpointFacing,
   type Obstacle,
   spotAhead,
   stepTowards,
@@ -95,4 +97,26 @@ test("the spot ahead is in front of the visitor and never in another room", () =
   const room = roomWithPartition();
   assert.deepEqual(spotAhead(room, { position: [50, 90], lookAt: [60, 90] }), [300, 90]);
   assert.deepEqual(spotAhead(room, { position: [250, 90], lookAt: [260, 90] }), [375, 90]);
+});
+
+test("to show a socket, the visitor stands in front of it and looks down at it", () => {
+  const [room] = testFloor().rooms;
+  assert(room);
+  const spot = { position: [200, 30], height: 30, inward: [0, 1] } satisfies ItemSpot;
+
+  const { position, lookAt, lookAtHeight } = findStandpointFacing(room, [], spot);
+
+  assert(Math.abs(position[0] - 200) <= 10 && Math.abs(position[1] - 180) <= 10, `${position}`);
+  assert.deepEqual(lookAt, [200, 30]);
+  assert.equal(lookAtHeight, 30);
+});
+
+test("a partition does not hide what the visitor is led to", () => {
+  const room = roomWithPartition();
+  // On the left wall just above the partition, whose upper side is at y = 200.
+  const spot = { position: [30, 190], height: 30, inward: [1, 0] } satisfies ItemSpot;
+
+  const { position } = findStandpointFacing(room, [], spot);
+
+  assert(position[1] < 200, `stands at ${position}`);
 });
