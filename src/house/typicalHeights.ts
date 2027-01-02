@@ -3,6 +3,7 @@ import type { DeviceType } from "./schema.ts";
 
 const TYPICAL_HEIGHTS_CM: Partial<Record<DeviceType, number>> = {
   socket: 30,
+  data_socket: 30,
   switch: 105,
   light: 200,
   shutter: 220,

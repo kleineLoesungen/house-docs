@@ -11,8 +11,19 @@ import {
 } from "three";
 import type { Relation } from "../../house/dependencies.ts";
 import { findWall, fromFirstCorner, pointOnWall } from "../../house/geometry.ts";
-import type { Cable, Device, DeviceType, Floor, Room, WallLocation } from "../../house/schema.ts";
+import type {
+  Cable,
+  Device,
+  DeviceType,
+  Floor,
+  Panel,
+  Room,
+  System,
+  WallLocation,
+} from "../../house/schema.ts";
+import { systemOf } from "../../house/system.ts";
 import { TYPICAL_PANEL_HEIGHT_CM, typicalHeightOf } from "../../house/typicalHeights.ts";
+import { SYSTEM_COLORS } from "../../texts/systemColors.ts";
 import { RELATION_COLORS } from "./relationColors.ts";
 
 /** Something in the scene that can be clicked and highlighted. */
@@ -36,21 +47,22 @@ const CABLE_RADIUS_CM = 1.4;
 const CABLE_HIT_RADIUS_CM = 6;
 const DASH_CM = 12;
 const GAP_CM = 9;
-const CABLE_COLOR = "#2f7fd0";
+/** Large enough to recognise the cross of an end that lies under the plaster. */
+const HIDDEN_END_SIZE_CM = 11;
+const HIDDEN_BAR_CM = 1.3;
 /** Two halves of a double socket are 7.1 cm apart, so that each stays visible on its own. */
 export const SOCKET_SIZE_CM = 6.6;
 
 const MARKER_COLORS: Partial<Record<DeviceType, string>> = {
-  socket: "#2f7fd0",
-  switch: "#7a4fb5",
+  /** Like smart home, but its cable may carry mains voltage. */
+  switch: SYSTEM_COLORS.smart_home,
   light: "#e0a100",
   shutter: "#2b8f7b",
-  sensor: "#c2417c",
   appliance: "#a4502a",
 };
 /** Lighter than cabinets, because only a flat cover in the wall is visible. */
 const ROOM_PANEL_COLOR = "#a3abae";
-const OTHER_MARKER_COLOR = "#5b6a70";
+const CABINET_COLOR = "#5b6a70";
 
 /** Devices without a location in this room, for example inside a panel, have no marker. */
 export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Marker | undefined {
@@ -58,15 +70,19 @@ export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Mar
   if (!location || "panel" in location) return undefined;
 
   const material = new MeshLambertMaterial({
-    color: MARKER_COLORS[device.type] ?? OTHER_MARKER_COLOR,
+    color: MARKER_COLORS[device.type] ?? SYSTEM_COLORS[systemOf(device)],
   });
   const group = new Group();
   if ("wall" in location) {
     if (!placeOnWall(group, room, location, typicalHeightOf(device.type))) return undefined;
-    const [width, height] = plateSize(device.type);
-    const plate = new Mesh(new BoxGeometry(width, height, 3), material);
-    plate.position.z = 1.5;
-    group.add(plate);
+    if (device.mounting === "under_plaster") {
+      group.add(...crossedFrame(HIDDEN_END_SIZE_CM, material));
+    } else {
+      const [width, height] = plateSize(device.type);
+      const plate = new Mesh(new BoxGeometry(width, height, 3), material);
+      plate.position.z = 1.5;
+      group.add(plate);
+    }
   } else {
     const isCeiling = "ceiling" in location;
     const [x, y] = fromFirstCorner(room, isCeiling ? location.ceiling : location.floor);
@@ -77,29 +93,34 @@ export function buildDeviceMarker(device: Device, room: Room, floor: Floor): Mar
 }
 
 export function buildPanelMarker(
-  id: string,
-  location: WallLocation,
+  { id, location, mounting }: Panel,
   room: Room,
   isRoomPanel: boolean,
 ): Marker | undefined {
   const group = new Group();
   if (!placeOnWall(group, room, location, TYPICAL_PANEL_HEIGHT_CM)) return undefined;
-  const color = isRoomPanel ? ROOM_PANEL_COLOR : OTHER_MARKER_COLOR;
+  const color = isRoomPanel ? ROOM_PANEL_COLOR : CABINET_COLOR;
   const material = new MeshLambertMaterial({ color });
   // Room panels are small and sit flush in the wall, only their cover is visible.
   const [width, height, depth] = isRoomPanel ? [28, 28, 2] : [55, 80, 12];
-  const cabinet = new Mesh(new BoxGeometry(width, height, depth), material);
-  cabinet.position.z = depth / 2;
-  group.add(cabinet);
+  if (mounting === "under_plaster") {
+    material.color.set(CABINET_COLOR);
+    group.add(...crossedFrame(width, material));
+  } else {
+    const cabinet = new Mesh(new BoxGeometry(width, height, depth), material);
+    cabinet.position.z = depth / 2;
+    group.add(cabinet);
+  }
   return createMarker(id, group, material, width * 0.7);
 }
 
 /** Known paths are solid, assumed ones dashed. Both shine through walls. */
-export function buildCableMarker(cable: Cable): Marker | undefined {
+export function buildCableMarker(cable: Cable, system: System): Marker | undefined {
   if (!cable.route) return undefined;
+  const normalColor = new Color(SYSTEM_COLORS[system]);
   const material = new MeshLambertMaterial({
-    color: CABLE_COLOR,
-    emissive: CABLE_COLOR,
+    color: normalColor,
+    emissive: normalColor,
     emissiveIntensity: 0.4,
     depthTest: false,
     transparent: true,
@@ -120,7 +141,6 @@ export function buildCableMarker(cable: Cable): Marker | undefined {
   });
   group.add(...hitTarget);
 
-  const normalColor = new Color(CABLE_COLOR);
   const setHighlight = (state: Highlight): void => {
     const color = highlightColor(state) ?? normalColor;
     material.color.copy(color);
@@ -130,8 +150,28 @@ export function buildCableMarker(cable: Cable): Marker | undefined {
   return { id: cable.id, group, hitTarget, setHighlight };
 }
 
+/** An open square with a cross, flat on the wall: there is something here, but nothing to see. */
+function crossedFrame(size: number, material: MeshLambertMaterial): Mesh[] {
+  const half = (size - HIDDEN_BAR_CM) / 2;
+  const bar = (length: number, x: number, y: number, angle: number): Mesh => {
+    const mesh = new Mesh(new BoxGeometry(length, HIDDEN_BAR_CM, 1), material);
+    mesh.position.set(x, y, 0.5);
+    mesh.rotation.z = angle;
+    return mesh;
+  };
+  const diagonal = half * 2 * Math.SQRT2;
+  return [
+    bar(size, 0, half, 0),
+    bar(size, 0, -half, 0),
+    bar(size, half, 0, Math.PI / 2),
+    bar(size, -half, 0, Math.PI / 2),
+    bar(diagonal, 0, 0, Math.PI / 4),
+    bar(diagonal, 0, 0, -Math.PI / 4),
+  ];
+}
+
 function plateSize(type: DeviceType): [width: number, height: number] {
-  if (type === "socket") return [SOCKET_SIZE_CM, SOCKET_SIZE_CM];
+  if (type === "socket" || type === "data_socket") return [SOCKET_SIZE_CM, SOCKET_SIZE_CM];
   return [type === "shutter" ? 40 : 12, 12];
 }
 

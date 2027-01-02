@@ -10,6 +10,7 @@ import { DesignFiles, type SaveResult } from "./designFiles.ts";
 import { HttpError, readBody, requireContentType, send, sendJson } from "./http.ts";
 import { isNotFound, loadHouse } from "./loadHouse.ts";
 import { log } from "./log.ts";
+import { createWallSheetsPdf } from "./pdf/wallSheetsPdf.ts";
 import { isJpeg, isTextureName, saveTexture } from "./textures.ts";
 import { isNotWritable } from "./writable.ts";
 
@@ -82,11 +83,30 @@ async function respond(
 
   requireMethod(request, response, ["GET", "HEAD"]);
   if (path === "/api/v1/house") return sendJson(response, await loadHouse(options.houseDir));
+  if (path === "/api/v1/wall-sheets.pdf")
+    return sendWallSheets(options.houseDir, request, response);
   if (path.startsWith("/files/")) {
     const file = path.slice("/files/".length);
     return sendFile(response, join(options.houseDir, "assets"), file, IMAGE_TYPES);
   }
   return sendFile(response, options.webDir, path === "/" ? "index.html" : path, PAGE_TYPES);
+}
+
+async function sendWallSheets(
+  houseDir: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const query = new URLSearchParams(request.url?.split("?")[1]);
+  const roomId = query.get("room") ?? undefined;
+  const { house } = await loadHouse(houseDir);
+  if (!house) throw new HttpError(409, "House files contain errors");
+  const content = await createWallSheetsPdf(house, new Date(), roomId);
+  if (!content) throw new HttpError(404, "Unknown room");
+  // The id of an existing room consists of letters, digits, "-" and "_" only.
+  const name = ["wandskizzen", roomId].filter(Boolean).join("-");
+  response.setHeader("Content-Disposition", `attachment; filename="${name}.pdf"`);
+  send(response, "application/pdf", content);
 }
 
 async function putDesign(

@@ -6,6 +6,7 @@ import type {
   Device,
   DeviceType,
   Floor,
+  Mounting,
   Panel,
   PlanPoint,
   Room,
@@ -18,6 +19,7 @@ export interface RoomItem {
   /** Panels have a name of their own, devices may be named after their type. */
   name?: string;
   type: "panel" | DeviceType;
+  mounting?: Mounting;
   location: WallLocation | CeilingOrFloorLocation;
 }
 
@@ -29,7 +31,14 @@ export interface ItemSpot {
 }
 
 /** What people look for most often comes first, everything else after it. */
-const TYPE_ORDER: RoomItem["type"][] = ["panel", "socket", "switch", "light", "shutter"];
+const TYPE_ORDER: RoomItem["type"][] = [
+  "panel",
+  "socket",
+  "data_socket",
+  "switch",
+  "light",
+  "shutter",
+];
 
 export function listItemsInRoom(house: House, roomId: string): RoomItem[] {
   return [...house.panels, ...house.devices]
@@ -76,9 +85,9 @@ export function compareIds(a: string, b: string): number {
 }
 
 function toRoomItem(source: Panel | Device): RoomItem | undefined {
-  const { id, name, location } = source;
+  const { id, name, location, mounting } = source;
   if (!location || "panel" in location) return undefined;
-  return { id, name, type: "type" in source ? source.type : "panel", location };
+  return { id, name, type: "type" in source ? source.type : "panel", mounting, location };
 }
 
 function rankOf({ type }: RoomItem): number {

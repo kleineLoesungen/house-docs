@@ -108,6 +108,8 @@ devices:
 | `type`                    | siehe unten                                                                                        |
 | `power_from`              | wovon das Gerät direkt gespeist wird. Durchgeschleifte Steckdosen zeigen auf die vorige Steckdose. |
 | `power_certainty`         | `assumed`, wenn nur vermutet ist, woran das Gerät hängt. Gilt auch für alles dahinter.             |
+| `mounting`                | `in_box`: endet in einer Dose, von außen sichtbar. `under_plaster`: Ende liegt unter dem Putz.     |
+| `system`                  | `power`, `network` oder `smart_home`. Nur nötig, wenn es nicht aus dem Typ folgt.                  |
 | `controlled_by`           | Schalter, Taster oder Sensoren                                                                     |
 | `channels`                | Anzahl Kanäle eines Aktors. Verweise brauchen dann den Kanal: `ACT-01/2`                           |
 | `rating`, `model`, `note` | freier Text, z. B. `B16`                                                                           |
@@ -123,7 +125,7 @@ location: { room: kitchen, floor: [100, 80] }
 
 `height` darf fehlen, solange niemand gemessen hat. Die App zeichnet das Gerät dann in üblicher Höhe und meldet eine Lücke. Mit `certainty: assumed` erscheint eine Lage als „geschätzt“, etwa wenn sie nur aus einem Plan abgelesen ist.
 
-Typen: `supply` Hausanschluss · `meter` Zähler · `main_switch` Hauptschalter · `surge_protection` Überspannungsschutz · `rcd` FI · `breaker` Sicherung · `rcbo` FI/LS · `fuse` Schmelzsicherung · `power_supply` Netzteil · `controller` Steuerung · `gateway` Gateway · `actuator` Aktor · `junction_box` Abzweigdose · `terminal` Klemme · `socket` Steckdose · `switch` Schalter/Taster · `light` Licht · `shutter` Rollladen · `sensor` Sensor · `appliance` Gerät · `other` Sonstiges
+Typen: `supply` Hausanschluss · `meter` Zähler · `main_switch` Hauptschalter · `surge_protection` Überspannungsschutz · `rcd` FI · `breaker` Sicherung · `rcbo` FI/LS · `fuse` Schmelzsicherung · `power_supply` Netzteil · `controller` Steuerung · `gateway` Gateway · `actuator` Aktor · `junction_box` Abzweigdose · `terminal` Klemme · `socket` Steckdose · `data_socket` Netzwerkdose · `switch` Schalter/Taster · `light` Licht · `shutter` Rollladen · `sensor` Sensor · `appliance` Gerät · `other` Sonstiges
 
 ### Verteiler
 
@@ -137,6 +139,8 @@ panels:
     devices:
       - { id: F-01, type: breaker, rating: B16, power_from: FI-01, rail: 2, slot: 1, modules: 1 }
 ```
+
+`mounting: under_plaster` kennzeichnet auch Verteiler, deren Deckel überputzt ist.
 
 `rail` ist die Reihe, `slot` der Platz in der Reihe, `modules` die Breite in Teilungseinheiten.
 
@@ -175,7 +179,9 @@ In der einzeiligen Schreibweise mit `{ … }` muss Text mit Komma in Anführungs
 
 `from` und `to` dürfen auch Verteiler sein. Eine Zuleitung mit zehn Adern ist so ein einziger Eintrag: `from: HV`, `to: UV-BAD`. Zu den Geräten führt je Abgang eine Leitung, `from: UV-BAD`. Führt sie weiter, beginnt die nächste beim vorigen Gerät. Steckdosen im selben Rahmen (gleiche Höhe, höchstens 8 cm Abstand) brauchen keine eigene Leitung.
 
-`from` und `to` müssen zu `power_from` passen. Ausgenommen sind Signalleitungen, die bei Schalter, Sensor, Steuerung oder Gateway beginnen.
+`from` und `to` müssen zu `power_from` passen. Ausgenommen sind Signalleitungen, die bei Schalter, Sensor, Steuerung oder Gateway beginnen, sowie Netzwerk und SmartHome.
+
+**Strom, Netzwerk oder SmartHome** folgt aus den Geräten an beiden Enden: Netzwerkdosen gehören zum Netzwerk, Sensoren, Steuerungen und Gateways ohne `power_from` zu SmartHome. Im Zweifel gilt eine Leitung als Strom, zum Beispiel zwischen Schalter und Leuchte, denn sie kann Netzspannung führen. `system: smart_home` an der Leitung legt es fest.
 
 ## Gestaltung: `design/*.yaml`
 

@@ -6,6 +6,7 @@ export const OVERCURRENT_PROTECTION: ReadonlySet<DeviceType> = new Set(["breaker
 /** May run on battery, radio or bus power or be out of use, and therefore need no `power_from`. */
 export const POWER_OPTIONAL: ReadonlySet<DeviceType> = new Set([
   "supply",
+  "data_socket",
   "switch",
   "sensor",
   "terminal",

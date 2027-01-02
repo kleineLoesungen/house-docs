@@ -68,8 +68,31 @@ devices:
       name: Funktaster Rollläden,
       location: { room: living-room, wall: A, offset: 420, height: 110 },
     }
+  - {
+      id: N-EG-01,
+      type: data_socket,
+      name: Netzwerkdose TV,
+      mounting: in_box,
+      location: { room: living-room, wall: B, offset: 554, height: 30 },
+    }
+  - {
+      id: N-EG-02,
+      type: data_socket,
+      name: Netzwerk Reserve,
+      mounting: under_plaster,
+      note: Kabelende liegt unter dem Putz. Von außen nicht zu sehen.,
+      location: { room: living-room, wall: B, offset: 490, height: 30 },
+    }
 
   # Küche
+  - {
+      id: B-EG-01,
+      type: other,
+      name: Raumbedienteil Reserve,
+      system: smart_home,
+      mounting: under_plaster,
+      location: { room: kitchen, wall: C, offset: 200, height: 140 },
+    }
   - {
       id: S-EG-04,
       type: socket,

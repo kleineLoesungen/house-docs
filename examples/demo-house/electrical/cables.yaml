@@ -130,3 +130,36 @@ cables:
   - { id: K-OG-07, from: ACT-OG-01/2, to: L-OG-02, type: "NYM-J 3x1,5" }
   - { id: K-OG-08, from: UV-BAD, to: L-OG-03, type: "NYM-J 3x1,5" }
   # Absichtlich ohne Leitung: L-OG-04 und R-OG-01. So sieht man, wie die Prüfung Lücken meldet.
+  # Netzwerk und SmartHome: Die Art folgt aus dem Gerät oder steht in system.
+  - id: N-K-01
+    from: HV
+    to: N-EG-01
+    type: Cat 7
+    route:
+      floor: ground
+      certainty: known
+      points: [[904, 768, 150], [904, 768, 210], [566, 768, 210], [566, 590, 210], [566, 590, 30]]
+  - id: N-K-02
+    from: HV
+    to: N-EG-02
+    type: Cat 7
+    route:
+      floor: ground
+      certainty: assumed
+      points: [[904, 768, 150], [904, 768, 205], [566, 768, 205], [566, 526, 205], [566, 526, 30]]
+  - id: N-K-03
+    from: HV
+    to: B-EG-01
+    type: KNX
+    route:
+      floor: ground
+      certainty: known
+      points:
+        [
+          [904, 768, 150],
+          [904, 768, 235],
+          [968, 768, 235],
+          [968, 342, 235],
+          [764, 342, 235],
+          [764, 342, 140],
+        ]

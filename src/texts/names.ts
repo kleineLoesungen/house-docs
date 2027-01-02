@@ -2,7 +2,7 @@
 import { findRoom, type House, roomIdOfDevice } from "../house/house.ts";
 import { parseReference } from "../house/power.ts";
 import type { Device } from "../house/schema.ts";
-import { DEVICE_TYPE_NAMES } from "../texts/de.ts";
+import { DEVICE_TYPE_NAMES } from "./de.ts";
 
 export function deviceName(device: Device): string {
   return device.name ?? DEVICE_TYPE_NAMES[device.type];

@@ -30,6 +30,17 @@ Wie die Dateien aufgebaut sind, steht in [docs/dateiformat.md](docs/dateiformat.
 
 Damit Änderungen am eigenen Haus nachvollziehbar bleiben, kann `house/` ein eigenes Git-Repo sein (`git init house`), das du nur privat sicherst.
 
+## Wandskizzen als PDF
+
+Unter der Raumauswahl steht „Wandskizzen als PDF“, für den gewählten Raum oder das ganze Haus. Jeder Raum beginnt auf einer neuen Seite:
+
+- kleiner Grundriss mit den Buchstaben der Wände und allem an Decke und Boden
+- jede Wand maßstäblich mit Türen, Fenstern, Geräten und Leitungen, darunter eine Tabelle mit Abstand, Höhe, Ausführung und Sicherung
+- „Weg zum Hausanschluss“: über welche Leitung, Klemme, Sicherung und welchen FI alles angeschlossen ist
+- Leitungen, deren Verlauf niemand kennt. Sie fehlen in den Skizzen, liegen aber trotzdem irgendwo
+
+Der Maßstab stimmt nur, wenn du ohne Anpassung an die Seite druckst („Tatsächliche Größe“).
+
 ## Etwas finden
 
 - **Suche** in der Kopfzeile: ID, Name, Art oder Raum eintippen, zum Beispiel `S-EG-04` oder `Steckdose Bad`. Die Eingabetaste nimmt den ersten Treffer. Die App zeigt das Gerät im Modell, ohne die Ansicht zu wechseln: von oben markiert, im Raum stehst du davor. Geräte im Verteiler zeigt sie unter „Elektrik“.
@@ -42,6 +53,8 @@ Das 3D-Bild folgt der Auswahl, egal ob du etwas suchst oder in Details, „Elekt
 Die Adresse merkt sich Ansicht und Auswahl: Neuladen zeigt dieselbe Stelle, und die Zurück-Taste des Browsers führt zum vorigen Schritt. Die Esc-Taste schließt die Details.
 
 Auswählen wechselt nie von der Übersicht in den Raum. Hinein kommst du mit „Im Raum“, „Im Raum zeigen“ oder einem Doppelklick auf den Boden.
+
+**Farben und Zeichen:** Strom ist blau, Netzwerk grün, SmartHome violett. Ein ausgefülltes Zeichen ist von außen sichtbar, ein offenes Quadrat mit Kreuz liegt unter dem Putz.
 
 **Was hängt zusammen?** Ausgewähltes ist rot, woher der Strom kommt orange, was versorgt wird grün und was schaltet oder geschaltet wird violett; alles andere tritt zurück. Die Bögen in der Übersicht zeigen nur, _dass_ etwas zusammengehört, nicht den Verlauf der Leitung. Geht die Kette in einem anderen Geschoss weiter, führt „Weiter im …“ dorthin.
 

@@ -28,6 +28,7 @@ import type {
   Room,
   WallLocation,
 } from "./schema.ts";
+import { systemOfCable } from "./system.ts";
 
 export type IssueCode =
   | "invalid_file"
@@ -306,6 +307,7 @@ function isFromFeedingPanel(devices: Map<string, Device>, from: string, target: 
 }
 
 function isSignalCable(devices: Map<string, Device>, cable: Cable): boolean {
+  if (systemOfCable(devices, cable) !== "power") return true;
   const source = devices.get(parseReference(cable.from).id);
   return source !== undefined && SIGNAL_SOURCES.has(source.type);
 }

@@ -156,6 +156,7 @@ panels:
   # Unterputz-Verteiler im Bad: nur Klemmen. Jede Klemme zeigt auf das, woran ihre Ader hängt.
   - id: UV-BAD
     name: Raumverteiler Bad
+    mounting: under_plaster
     location: { room: bathroom, wall: C, offset: 60, certainty: assumed }
     devices:
       - { id: KL-BAD-1, type: terminal, name: Klemme Licht, power_from: ACT-OG-01/3 }

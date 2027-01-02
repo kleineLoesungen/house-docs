@@ -18,8 +18,10 @@ import { type Dependencies, NO_DEPENDENCIES } from "../../house/dependencies.ts"
 import { isInside } from "../../house/geometry.ts";
 import type { House } from "../../house/house.ts";
 import type { Measurement } from "../../house/measure.ts";
+import { indexDevices } from "../../house/power.ts";
 import type { ItemSpot } from "../../house/roomItems.ts";
 import type { Floor, PlanPoint, Room, RoomDesign } from "../../house/schema.ts";
+import { systemOfCable } from "../../house/system.ts";
 import { findStandpoint, findStandpointFacing, spotAhead } from "../../house/walking.ts";
 import type { Selection } from "../design/selection.ts";
 import { Arranger, type ArrangerEvents, type Picked, type PickedPiece } from "./arranger.ts";
@@ -280,9 +282,10 @@ export class HouseScene {
     const layers = { furniture: new Group(), devices: new Group(), cables: new Group() };
 
     const deviceMarkers = this.#buildDeviceMarkers(floor);
+    const devices = indexDevices(this.#house.devices);
     const cableMarkers = this.#house.cables
       .filter((cable) => cable.route?.floor === floor.id)
-      .map(buildCableMarker)
+      .map((cable) => buildCableMarker(cable, systemOfCable(devices, cable)))
       .filter((marker) => marker !== undefined);
     addAll(
       layers.devices,
@@ -333,9 +336,7 @@ export class HouseScene {
     const markers = floor.rooms.flatMap((room) => [
       ...this.#house.panels
         .filter((panel) => panel.location.room === room.id)
-        .map((panel) =>
-          buildPanelMarker(panel.id, panel.location, room, this.#isRoomPanel(panel.id)),
-        ),
+        .map((panel) => buildPanelMarker(panel, room, this.#isRoomPanel(panel.id))),
       ...this.#house.devices
         .filter(({ location }) => location && "room" in location && location.room === room.id)
         .map((device) => buildDeviceMarker(device, room, floor)),

@@ -69,6 +69,7 @@ export const DEVICE_TYPES = [
   "junction_box",
   "terminal",
   "socket",
+  "data_socket",
   "switch",
   "light",
   "shutter",
@@ -80,10 +81,21 @@ export const DEVICE_TYPES = [
 /** "assumed" marks what was read from a plan or guessed instead of measured or tested. */
 const certainty = z.enum(["known", "assumed"]);
 
+/** What runs through a cable. Without an entry it follows from the type of the devices. */
+const system = z.enum(["power", "network", "smart_home"]);
+
+/**
+ * "in_box": ends in a box whose cover is visible. "under_plaster": ends behind the plaster, nothing
+ * is visible from the room.
+ */
+const mounting = z.enum(["in_box", "under_plaster"]);
+
 const deviceFields = {
   id,
   type: z.enum(DEVICE_TYPES),
   name: z.string().optional(),
+  system: system.optional(),
+  mounting: mounting.optional(),
   model: z.string().optional(),
   rating: z.string().optional(),
   power_from: reference.optional(),
@@ -135,6 +147,7 @@ const panelSchema = z.strictObject({
   id,
   name: z.string(),
   location: wallLocation,
+  mounting: mounting.optional(),
   note: z.string().optional(),
   photos: z.array(assetPath).default([]),
   devices: z.array(panelDeviceSchema).default([]),
@@ -146,6 +159,7 @@ const cableSchema = z.strictObject({
   from: reference,
   to: reference,
   type: z.string().optional(),
+  system: system.optional(),
   note: z.string().optional(),
   photos: z.array(assetPath).default([]),
   /** Only present where the path is known or can be guessed. Points are [x, y, height above floor]. */
@@ -295,6 +309,8 @@ export type Variant = DesignFile["variants"][number];
 /** What a room looks like in one variant. */
 export type RoomDesign = Omit<DesignFile, "name" | "variants">;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
+export type System = z.infer<typeof system>;
+export type Mounting = z.infer<typeof mounting>;
 export type PanelLocation = z.infer<typeof panelLocation>;
 export type Device = Omit<z.infer<typeof deviceSchema>, "location"> & {
   location?: z.infer<typeof deviceSchema>["location"] | PanelLocation;

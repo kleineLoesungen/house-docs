@@ -10,9 +10,9 @@ import {
 import type { Floor, Room, RoomDesign } from "../house/schema.ts";
 import { TYPICAL_PANEL_HEIGHT_CM, typicalHeightOf } from "../house/typicalHeights.ts";
 import { UI } from "../texts/de.ts";
+import { deviceName } from "../texts/names.ts";
 import { pieceLabel } from "./design/pieceEditor.ts";
 import type { Selection } from "./design/selection.ts";
-import { deviceName } from "./names.ts";
 
 export interface Measured {
   floor: Floor;

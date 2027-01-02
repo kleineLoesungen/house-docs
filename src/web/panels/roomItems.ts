@@ -17,8 +17,9 @@ function itemName({ name, type }: RoomItem): string {
   return name ?? (type === "panel" ? UI.details.panel : DEVICE_TYPE_NAMES[type]);
 }
 
-function describe({ id, location }: RoomItem): string {
+function describe({ id, location, mounting }: RoomItem): string {
   const facts = [id, heightText(location)];
+  if (mounting === "under_plaster") facts.push(UI.underPlaster);
   if (location.certainty === "assumed") facts.push(UI.details.assumed);
   return facts.filter((fact) => fact !== undefined).join(" · ");
 }
