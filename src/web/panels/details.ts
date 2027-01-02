@@ -11,9 +11,16 @@ import {
   traceToSupply,
 } from "../../house/power.ts";
 import type { Cable, Device, DeviceType, Panel } from "../../house/schema.ts";
-import { DEVICE_TYPE_NAMES, UI } from "../../texts/de.ts";
+import { systemOf, systemOfCable } from "../../house/system.ts";
+import {
+  DEVICE_TYPE_NAMES,
+  MOUNTING_NAMES,
+  PANEL_MOUNTING_NAMES,
+  SYSTEM_NAMES,
+  UI,
+} from "../../texts/de.ts";
+import { deviceTitle, roomNameOfDevice, titleOf } from "../../texts/names.ts";
 import { button, type Child, element } from "../dom.ts";
-import { deviceTitle, roomNameOfDevice, titleOf } from "../names.ts";
 import { renderBar } from "../windowBar.ts";
 
 const TEXT = UI.details;
@@ -48,6 +55,7 @@ function renderDevice(house: House, device: Device, actions: DetailsActions): HT
     [cable.from, cable.to].some((reference) => parseReference(reference).id === device.id),
   );
   const isPlaced = roomNameOfDevice(house, device) !== undefined;
+  const isPowerDevice = systemOf(device) === "power";
 
   return element(
     "aside",
@@ -60,6 +68,8 @@ function renderDevice(house: House, device: Device, actions: DetailsActions): HT
       [TEXT.model, device.model],
       [TEXT.room, roomNameOfDevice(house, device)],
       [TEXT.position, describeLocation(house, device)],
+      [TEXT.mounting, device.mounting && MOUNTING_NAMES[device.mounting]],
+      [TEXT.system, isPowerDevice ? undefined : SYSTEM_NAMES[systemOf(device)]],
       [TEXT.affectedRooms, affectedRooms(house, device)],
       [TEXT.note, device.note],
     ]),
@@ -96,6 +106,7 @@ function renderPanel(house: House, panel: Panel, actions: DetailsActions): HTMLE
     element("p", "id", panel.id),
     renderFacts([
       [TEXT.position, withCertainty(TEXT.onWall(wall, offset, height), panel.location.certainty)],
+      [TEXT.mounting, panel.mounting && PANEL_MOUNTING_NAMES[panel.mounting]],
       [TEXT.note, panel.note],
     ]),
     button(TEXT.show, () => actions.showInRoom(panel.id)),
@@ -123,6 +134,7 @@ function renderCable(house: House, cable: Cable, actions: DetailsActions): HTMLE
     renderBar(UI.cable, actions.close),
     element("p", "id", cable.id),
     renderFacts([
+      [TEXT.system, SYSTEM_NAMES[systemOfCable(indexDevices(house.devices), cable)]],
       [TEXT.cableType, cable.type],
       [TEXT.route, UI.certainty[cable.route?.certainty ?? "none"]],
       [TEXT.note, cable.note],

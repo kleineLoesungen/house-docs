@@ -109,7 +109,7 @@ function stepsOfControl(house: House, start: Device): Step[] {
 }
 
 /** Id of what is visible in a room: the thing itself, or the panel it is mounted in. */
-function placeOf(house: House, reference: string): string {
+export function placeOf(house: House, reference: string): string {
   const { id } = parseReference(reference);
   const device = house.devices.find((candidate) => candidate.id === id);
   return (device && panelOf(device)) ?? id;

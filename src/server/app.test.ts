@@ -101,3 +101,19 @@ test("an unreadable house folder gives an error without internal details", async
   assert.equal(status, 500);
   assert.doesNotMatch(body, /does-not-exist/);
 });
+
+test("the sketches of the walls are delivered as a PDF, for the house or for one room", async () => {
+  const port = await startServer(DEMO_HOUSE);
+  const house = await get(port, "/api/v1/wall-sheets.pdf");
+  assert.equal(house.status, 200);
+  assert.equal(house.type, "application/pdf");
+  assert.match(house.body, /^%PDF-/);
+  const room = await get(port, "/api/v1/wall-sheets.pdf?room=kitchen");
+  assert.equal(room.status, 200);
+  assert(room.body.length < house.body.length);
+  assert.equal((await get(port, "/api/v1/wall-sheets.pdf?room=nothing")).status, 404);
+});
+
+test("there is no PDF of a house with broken files", async () => {
+  assert.equal((await get(await startServer(folder), "/api/v1/wall-sheets.pdf")).status, 409);
+});

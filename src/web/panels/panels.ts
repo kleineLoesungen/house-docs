@@ -6,8 +6,8 @@ import type { House } from "../../house/house.ts";
 import { fedBy, findCircuit, indexDevices, OVERCURRENT_PROTECTION } from "../../house/power.ts";
 import type { Device, Panel, PanelLocation } from "../../house/schema.ts";
 import { UI } from "../../texts/de.ts";
+import { deviceName, deviceTitle } from "../../texts/names.ts";
 import { button, element } from "../dom.ts";
-import { deviceName, deviceTitle } from "../names.ts";
 import { deviceButton } from "./details.ts";
 
 const MIN_MODULES_PER_RAIL = 12;

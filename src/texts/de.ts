@@ -1,6 +1,6 @@
 /** All German texts shown to users, in the page and on the command line. */
 import type { Issue, IssueCode } from "../house/check.ts";
-import type { DeviceType } from "../house/schema.ts";
+import type { DeviceType, Mounting, System } from "../house/schema.ts";
 
 export const DEVICE_TYPE_NAMES: Record<DeviceType, string> = {
   supply: "Hausanschluss",
@@ -18,12 +18,29 @@ export const DEVICE_TYPE_NAMES: Record<DeviceType, string> = {
   junction_box: "Abzweigdose",
   terminal: "Klemme",
   socket: "Steckdose",
+  data_socket: "Netzwerkdose",
   switch: "Schalter",
   light: "Licht",
   shutter: "Rollladen",
   sensor: "Sensor",
   appliance: "Gerät",
   other: "Sonstiges",
+};
+
+export const SYSTEM_NAMES: Record<System, string> = {
+  power: "Strom",
+  network: "Netzwerk",
+  smart_home: "SmartHome",
+};
+
+export const MOUNTING_NAMES: Record<Mounting, string> = {
+  in_box: "in Dose, sichtbar",
+  under_plaster: "unter Putz, nicht sichtbar",
+};
+/** A panel has a cover instead of a box. */
+export const PANEL_MOUNTING_NAMES: Record<Mounting, string> = {
+  in_box: "mit Deckel, sichtbar",
+  under_plaster: "unter Putz, nicht sichtbar",
 };
 
 const ISSUE_TEXTS: Record<IssueCode, (detail: string) => string> = {
@@ -68,6 +85,48 @@ export const CLI = {
   summary: (errors: number, warnings: number) => `${errors} Fehler, ${warnings} Lücken`,
 };
 
+export const PDF_TEXTS = {
+  title: "Wandskizzen",
+  intro:
+    "Jede Wand ist so gezeichnet, wie du sie siehst, wenn du im Raum davorstehst. Die Maße unten zählen ab der linken Ecke, die Maße links ab dem fertigen Fußboden, beides in Zentimetern. „ca.“ steht vor geschätzten Maßen.",
+  contents: "Räume",
+  floor: "Geschoss",
+  pageHeading: "Seite",
+  columns: {
+    id: "Kürzel",
+    name: "Bezeichnung",
+    offset: "Ab links",
+    height: "Höhe",
+    mounting: "Ausführung",
+    circuit: "Sicherung",
+  },
+  openings: { door: "Tür", window: "Fenster", passage: "Durchgang" },
+  wall: (letter: string, size: string, scale: number) =>
+    `Wand ${letter}: ${size}, Maßstab 1:${scale}`,
+  emptyWalls: "Wände ohne Einträge",
+  emptyWall: (letter: string, length: string, scale: number) =>
+    `${letter}: ${length} cm, 1:${scale}`,
+  ceilingAndFloor: "Decke und Boden",
+  unknownHeight: "fehlt",
+  assumed: "vermutet",
+  assumedRoute: "gestrichelt: Verlauf vermutet",
+  crossing: "Leitung geht durch die Wand",
+  hiddenWalls: (names: string) => `Ohne Skizze, weil kurz und ohne Einträge: Wand ${names}`,
+  supply: "Weg zum Hausanschluss",
+  supplyHint:
+    "Von links nach rechts vom Raum bis zum Hausanschluss. In eckigen Klammern steht die Leitung, die von dort zum vorigen Punkt führt.",
+  supplyDevices: "Im Raum",
+  supplyPath: "Angeschlossen über",
+  supplyOpen: "→ weiter nicht dokumentiert",
+  via: (device: string, source: string) => `${device} (über ${source})`,
+  withoutRoute: "Leitungen mit unbekanntem Verlauf",
+  withoutRouteHint: "Sie fehlen in den Skizzen, liegen aber irgendwo in Wand, Decke oder Boden.",
+  safety:
+    "Nicht eingezeichnet heißt nicht, dass dort nichts liegt. Vor dem Bohren immer mit einem Leitungssucher prüfen.",
+  footer: (house: string, date: string) => `${house}, Stand ${date}`,
+  page: (page: number, count: number) => `Seite ${page} von ${count}`,
+};
+
 export const UI = {
   loading: "Hausdaten werden geladen …",
   loadFailed: "Die Hausdaten konnten nicht geladen werden. Läuft der Server?",
@@ -79,6 +138,11 @@ export const UI = {
   roomItems: (count: number) => `Elemente (${count})`,
   heightMissing: "Höhe fehlt",
   wholeFloor: "Ganzes Geschoss",
+  underPlaster: "unter Putz",
+  signs: "Zeichen",
+  signNames: { in_box: "Dose oder Deckel sichtbar", under_plaster: "unter Putz" },
+  exportHeading: "Wandskizzen als PDF",
+  exportAll: "Ganzes Haus",
   layers: "Anzeigen",
   layerNames: { furniture: "Möbel", devices: "Elektrik", cables: "Leitungen" },
   topView: "Von oben",
@@ -103,6 +167,8 @@ export const UI = {
     rating: "Nennwert",
     room: "Raum",
     position: "Lage",
+    mounting: "Ausführung",
+    system: "System",
     panel: "Verteiler",
     note: "Notiz",
     affectedRooms: "Versorgt Räume",

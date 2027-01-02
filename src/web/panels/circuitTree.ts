@@ -10,8 +10,8 @@ import {
 } from "../../house/power.ts";
 import type { Device } from "../../house/schema.ts";
 import { DEVICE_TYPE_NAMES, UI } from "../../texts/de.ts";
+import { deviceName } from "../../texts/names.ts";
 import { button, element } from "../dom.ts";
-import { deviceName } from "../names.ts";
 
 const TEXT = UI.circuitTree;
 

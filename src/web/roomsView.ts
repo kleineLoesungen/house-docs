@@ -14,11 +14,13 @@ import { DesignStore } from "./design/designStore.ts";
 import type { Selection } from "./design/selection.ts";
 import { renderVariantButtons } from "./design/variantList.ts";
 import { button, choiceButtons, element, markSelected } from "./dom.ts";
+import { renderExportLinks } from "./exportLinks.ts";
 import { renderMeasureBox } from "./measureBox.ts";
 import { type Measured, measureDeviceOrPanel, measureSelection } from "./measureTarget.ts";
 import { renderRoomItems } from "./panels/roomItems.ts";
 import type { Picked } from "./scene/arranger.ts";
 import { type Angle, HouseScene, type Layer, type SceneEvents } from "./scene/houseScene.ts";
+import { renderSignLegend } from "./signLegend.ts";
 import { renderBar } from "./windowBar.ts";
 
 type View = Angle | "inside";
@@ -140,6 +142,7 @@ export function createRoomsView(
     },
   );
   const roomList = element("div", "group");
+  const exportHost = element("div", "");
   let listedFloor: Floor | undefined;
   /** Room whose things are listed. The list stays as it is while the room does, to keep its place. */
   let listedRoom: Room | undefined;
@@ -174,6 +177,7 @@ export function createRoomsView(
     showSelection();
     showMeasurement();
     showLegend();
+    exportHost.replaceChildren(renderExportLinks(room));
     renderRoomList();
     renderItemList();
     renderVariants();
@@ -358,6 +362,8 @@ export function createRoomsView(
     itemHost,
     variantHost,
     renderLayerSwitches((layer, isVisible) => scene?.setLayerVisible(layer, isVisible)),
+    renderSignLegend(),
+    exportHost,
   );
   // Beside the design panel this bar tells which room is being furnished.
   const picture = element("section", "picture", renderBar(title), stage);

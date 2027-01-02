@@ -2,7 +2,7 @@
 import { findRoom, type House, roomIdOfDevice } from "../house/house.ts";
 import { compareIds } from "../house/roomItems.ts";
 import { DEVICE_TYPE_NAMES, UI } from "../texts/de.ts";
-import { deviceName } from "./names.ts";
+import { deviceName } from "../texts/names.ts";
 
 export interface SearchEntry {
   kind: "room" | "device" | "panel";
